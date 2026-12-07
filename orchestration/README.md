@@ -49,7 +49,7 @@ current build uses it.
   named bots wrote, and failing closed ([README](trust-gate/README.md)).
   `tests/trust-gate-cases.sh` is its cases, run with `bash`.
 - `single/handoff.sh` single mode's hand-off: reads the context gauge, writes
-  the hand-off note and dispatches the fresh session ([SINGLE.md](../docs/SINGLE.md#hand-off-at-50-percent-context)).
+  the hand-off note and dispatches the fresh session ([SINGLE.md](../docs/SINGLE.md#context-compact-dont-hand-off)).
   `tests/single-handoff-cases.sh` is its cases, run with `bash`.
 - `precheck-stall.sh` alerts when a pre-check line stalls (line A on the check machine,
   line B on the owner's machine): a batch past 190 minutes, a line idle 30 minutes while

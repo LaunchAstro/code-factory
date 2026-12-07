@@ -88,11 +88,13 @@ template a new project copies (`template/`).
 ### Build variants
 
 Each build picks one at the start, and it sets how strict the rules are:
-[hardened production](docs/variants/hardened-production.md) (the default, for
-code a defect in could reach the public),
+[hardened production](docs/variants/hardened-production.md) (for code a
+defect in could reach the public),
 [production](docs/variants/production.md) (private code for the owner's own
-team, on real data) and [prototype](docs/variants/prototype.md) (throwaway
-code on sample data, no Sol).
+team, on real data), [express](docs/variants/express.md) (the default: a live
+app moving faster with light checks, its risky pieces moved up by
+themselves) and [prototype](docs/variants/prototype.md) (throwaway code on
+sample data, no Sol).
 
 ## Where to start
 

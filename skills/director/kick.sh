@@ -31,7 +31,7 @@ import sys, json
 for p in json.load(sys.stdin)['result']['panes']:
     if p['pane_id'] == '$1': print(p.get('agent_status'))"; }
 
-# Hand-over prompts: ctx.sh holds the line (its HANDOVER is the owner's 50 percent, METHOD "Seats, lanes and
+# Hand-over prompts: ctx.sh holds the line (its HANDOVER is the owner's 80 percent, METHOD "Seats, lanes and
 # stops"). Once per pane. The director's pane is the owner's chat, so it gets a RELAY-LOG.md line, never
 # typed text that could land in the owner's draft.
 for P in "$DIR" "$ORCH"; do

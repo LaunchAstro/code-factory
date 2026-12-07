@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# handoff.sh: a single-mode agent hands its work to a fresh session before
-# Claude Code's automatic summary drops its pull request heads, worktrees and
-# Sol rounds (owner, 17 October 2026, #182). Three commands:
+# handoff.sh: a single-mode agent hands its work to a fresh session when it
+# must (its seat runs out of room, or the owner asks). Since 7 December 2026
+# (owner) it no longer hands off for context: it lets Claude Code compact
+# by itself and keeps a short notes file, reread after each compaction. The
+# 45 / 50 / 70 hand-off of 17 October 2026 (#182) is gone. Three commands:
 #
 #   handoff.sh ctx [PANE]
-#     Reads this pane's context gauge and prints one line, exit code beside it
-#     (owner, 17 October 2026):
-#       CTX <n> GO        0  under 45: carry on
-#       CTX <n> WRAP     10  45 to 49: start nothing new; finish the task in hand, then hand off
-#       CTX <n> HANDOFF  20  50 to 69: hand off now, the usual cut-off
-#       CTX <n> HARD     30  70 and over: hand off now, no exception
-#       CTX ? WRAP       10  no reading, twice: treated as 45
+#     Reads this pane's context gauge and prints one line, exit code beside it:
+#       CTX <n> GO        0  any reading: carry on, never a hand-off
+#       CTX ? GO          0  no reading, twice: carry on
 #       CTX ? NO-PANE     2  not in a herdr pane, so nothing to read or dispatch to
 #       CTX ? NO-READER   2  the orchestrator skill's ctx.sh is not installed
 #     The number comes from the orchestrator skill's ctx.sh, which reads the
-#     statusline's context bar off the pane. The three lines live here only.
+#     statusline's context bar off the pane. Older callers that act on exit
+#     10, 20 or 30 (wrap up, hand off) never get them now, so they carry on.
 #
 #   handoff.sh note <owner/repo> [--clone DIR] [--out FILE] [PR ...]
 #     Writes the hand-off note's skeleton: each named pull request read live
@@ -33,15 +32,11 @@
 #     --dry-run writes and checks the spec, prints what would run, and launches nothing.
 set -uo pipefail
 
-WRAP=45
-HANDOFF=50
-HARD=70
-
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 # need FLAG COUNT: a flag given as the last argument has no value.
 need() { [ "$2" -ge 2 ] || { echo "handoff.sh: $1 needs a value" >&2; exit 2; }; }
-usage() { sed -n '3,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 reader() {
   local c
@@ -63,10 +58,7 @@ cmd_ctx() {
     [ -n "$n" ] && break
     [ "$try" = 1 ] && sleep "${CTX_RETRY_SECONDS:-3}"
   done
-  [ -z "$n" ] && { echo "CTX ? WRAP (no gauge reading)"; return 10; }
-  [ "$n" -ge "$HARD" ] && { echo "CTX $n HARD"; return 30; }
-  [ "$n" -ge "$HANDOFF" ] && { echo "CTX $n HANDOFF"; return 20; }
-  [ "$n" -ge "$WRAP" ] && { echo "CTX $n WRAP"; return 10; }
+  [ -z "$n" ] && { echo "CTX ? GO (no gauge reading)"; return 0; }
   echo "CTX $n GO"
 }
 
@@ -180,7 +172,7 @@ cmd_note() {
     echo "## Owner's words not yet in a ticket"
     echo "- <fill: verbatim, with the date; or none>"
     echo
-    echo "Take each pull request on through \`single-agent\`, hand off again at the line, and finish with \`close-out\`."
+    echo "Take each pull request on through \`single-agent\`, keep a short notes file, reread after each compaction (Code Factory SINGLE.md), and finish with \`close-out\`."
     echo
     echo "HANDOFF-END"
   } > "$out" || { echo "handoff.sh note: cannot write $out" >&2; return 2; }

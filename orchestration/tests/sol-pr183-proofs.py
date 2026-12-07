@@ -110,7 +110,7 @@ vm.runInNewContext(code + '\nfetchDir("fixture/repo", "fixture", "fixture-head",
         self.assertFalse(reader.stat().st_mode & 0o111, 'fixture must match fetch.mjs file mode')
         self.env['HERDR_PANE_ID'] = 'fixture:pane'
         result = self.run_cmd([str(script), 'ctx'])
-        self.assertEqual((result.returncode, result.stdout.strip()), (10, 'CTX 45 WRAP'),
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, 'CTX 45 GO'),
                          'the advertised fetched-reader fallback is rejected as NO-READER')
 
     def named_seat_is_required(self):

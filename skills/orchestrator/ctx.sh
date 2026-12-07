@@ -4,9 +4,10 @@
 # default your own. No pane id prints CTX ? NO-PANE (exit 2). A known pane with no gauge is read
 # once more after CTX_RETRY_SECONDS (default 3), as single/handoff.sh does; a second miss prints
 # CTX ? HANDOVER (no gauge reading).
-# Exit 0 GO, 10 PREPARE (at 45), 20 HANDOVER (at 50), per the owner's hand-off rule in Code Factory
-# METHOD "Seats, lanes and stops". The skill's files point here for these two numbers.
-P=${1:-$HERDR_PANE_ID}; PREP=${CTX_PREP:-45}; STOP=${CTX_STOP:-50}   # a round may override both
+# Exit 0 GO, 10 PREPARE (at 75), 20 HANDOVER (at 80): directors and orchestrators hand over at 80, just
+# before automatic compaction (owner, 7 December 2026, Code Factory METHOD "Seats, lanes and stops").
+# Lanes and single agents never hand off for context. The skill's files point here for these two numbers.
+P=${1:-$HERDR_PANE_ID}; PREP=${CTX_PREP:-75}; STOP=${CTX_STOP:-80}   # a round may override both
 [[ -z $P ]] && { echo "CTX ? NO-PANE"; exit 2; }
 gauge(){ herdr pane read "$P" --source visible --lines 4 2>/dev/null | grep -oE '[█░▓▒]{5,} [0-9]{1,3}% │ \$' | tail -1 | grep -oE '[0-9]+%' | tr -d '%'; }
 n=$(gauge)

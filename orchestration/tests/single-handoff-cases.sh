@@ -34,12 +34,13 @@ chmod +x "$scratch/ctx.sh"
 export CTX_SH="$scratch/ctx.sh" HERDR_PANE_ID=w1:p1 CTX_READS="$scratch/reads"
 
 echo "ctx"
-for pair in "44 0 GO" "45 10 WRAP" "49 10 WRAP" "50 20 HANDOFF" "69 20 HANDOFF" "70 30 HARD" "95 30 HARD"; do
+# Since 7 December 2026 every reading is GO: no hand-off for context.
+for pair in "44 0 GO" "45 0 GO" "49 0 GO" "50 0 GO" "69 0 GO" "70 0 GO" "95 0 GO"; do
   set -- $pair
   CASE_CTX=$1 expect "$1 percent is $3" "$2" "CTX $1 $3" -- "$handoff" ctx
 done
 : > "$CTX_READS"
-CASE_CTX= expect "no reading, twice, is WRAP" 10 "CTX ? WRAP" -- "$handoff" ctx
+CASE_CTX= expect "no reading, twice, is GO" 0 "CTX ? GO" -- "$handoff" ctx
 [ "$(wc -l < "$CTX_READS" | tr -d ' ')" = 2 ] && ok "missing gauge was read twice" || no "missing gauge was read twice" "$(cat "$CTX_READS")"
 HERDR_PANE_ID= expect "no pane" 2 "CTX ? NO-PANE" -- "$handoff" ctx
 # A copy of the script in a tree of its own, so its third reader location is
@@ -93,7 +94,7 @@ for want in "state=OPEN" "branch=lane/seven" "worktree=$scratch/wt-seven (checke
   "sol-status-on-head=success"; do
   [[ "$line" == *"$want"* ]] && ok "PR line has $want" || no "PR line has $want" "$line"
 done
-grep -q "(CTX 52 HANDOFF)" "$note" && ok "note carries the gauge line" || no "note carries the gauge line" "$(head -3 "$note")"
+grep -q "(CTX 52 GO)" "$note" && ok "note carries the gauge line" || no "note carries the gauge line" "$(head -3 "$note")"
 [ "$(tail -n 1 "$note")" = HANDOFF-END ] && ok "note ends HANDOFF-END" || no "note ends HANDOFF-END" "$(tail -n 1 "$note")"
 PATH="$scratch/bin:$PATH" expect "an unreadable PR is named, exit 1" 1 "NOTE-INCOMPLETE" -- "$handoff" note acme/widgets --out "$scratch/n2.md" 7 8
 grep -q '^- #8 <fill: gh pr view failed' "$scratch/n2.md" && ok "its line is a <fill>" || no "its line is a <fill>" "$(cat "$scratch/n2.md")"

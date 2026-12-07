@@ -165,13 +165,14 @@ and merge gates are unchanged.
 
 ## Build variants
 
-Every build runs one of three variants, named in its brief and binding
+Every build runs one of four variants, named in its brief and binding
 message.
 
 | Variant | For | Rules |
 | --- | --- | --- |
 | **Hardened production** | Code a defect in could reach the public: public, used by clients, more than one tenant, or moving money | This file, unchanged: [hardened-production.md](variants/hardened-production.md) |
 | **Production** | Private production code for the owner or their own team, on their own machines or private network, run on real data and kept | [production.md](variants/production.md) |
+| **Express** | A live app the owner wants moving faster, with light checks: one Sol round, and a piece touching sign-in, money or client data separation moves up by itself | [express.md](variants/express.md) |
 | **Prototype** | Throwaway code on made-up or public sample data, nothing deployed or kept | [prototype.md](variants/prototype.md) |
 
 **Picking one.** At the start of a build, ask in order. The first yes wins.
@@ -184,9 +185,15 @@ message.
    Production.
 3. Otherwise, prototype.
 
+**Express is the default:** a build runs as Express unless the owner names
+another variant, whatever the answer above. Inside it, a piece touching
+sign-in or money runs as hardened production and one touching client data
+separation as production
+([express.md](variants/express.md#promotion-inside-express)).
+
 Unsure between two means the stricter. The variant is the owner's call. The
 agent offers its pick with a one-line reason before the build, and the
-owner's answer is recorded. Nobody picked means hardened production. A
+owner's answer is recorded. Nobody picked means Express. A
 prototype never starts without the owner's yes.
 
 **The same in every variant**, the five checks the owner sees:
@@ -201,11 +208,12 @@ prototype never starts without the owner's yes.
    step at a stage end.
 
 **Other names.** `slow` means hardened production in briefs and boot files.
-READY lines carry `variant=hardened` or `variant=production`. A
-`speed=slow` means hardened. The `Speed: slow` line in Sol's prompt is fixed
-text and names no variant, since Sol reviews the same way in both variants
-that have Sol. A brief that names `medium` or `fast` runs as hardened
-production and tells the owner in one line. A piece on `main` does not by
+READY lines carry `variant=hardened`, `variant=production` or
+`variant=express`. A `speed=slow` means hardened. The `Speed: slow` line in
+Sol's prompt is fixed text and names no variant, since Sol reviews the same
+way in every variant that has Sol; Express changes only how many rounds. A
+brief that names `medium` or `fast` runs as hardened production and tells the
+owner in one line; neither ever means Express. A piece on `main` does not by
 itself allow client data in an unfinished capability.
 
 ## Where the full tests run
@@ -367,10 +375,12 @@ and the skills point here.
   beside Sol, on a piece, a plan or a stage. The director's read of sign-in,
   money and data-separation pieces ([FLEET.md](FLEET.md#review)) and the
   read at the cap (below) stay.
-- **Every head, in both Sol variants.** In hardened production and
+- **Every head, in every Sol variant.** In hardened production and
   production, Sol approves every head before it merges: product code, tests,
   styling, wording and docs alike, as both variant pages say and the loop
-  above requires. Its effort follows the pull request's risk rank
+  above requires. Express has one round, then Sol re-checks only the fixes
+  (the fix check), and runs the full loop only on a promoted piece
+  ([express.md](variants/express.md#what-changes)). Its effort follows the pull request's risk rank
   ([SOL-EFFORT.md](SOL-EFFORT.md#high-risk)), which goes by what the change
   does, not its file type. A prototype has no Sol
   ([prototype.md](variants/prototype.md)).
@@ -510,8 +520,9 @@ about an hour of the owner's time.
   owner sets each seat's cap, and nothing new starts on a seat past it.
   Refuse paid extra usage. New work goes on the seat with the most room
   (`seat-gauge`, a skill that reads each seat's remaining usage).
-- **Fill to the cap.** Up to 10 working lanes per seat while work exists.
-  Count working lanes, never open panes. No variant caps open, ready or
+- **Fill to the cap.** Up to 10 working lanes per seat while work exists
+  (Express: four or five working lanes in all, sized to the build machine's
+  load, [express.md](variants/express.md#what-changes)). Count working lanes, never open panes. No variant caps open, ready or
   approved pull requests. Sol takes fixes and the oldest pieces first, and
   ready pieces wait in that order while Sol runs at its account or machine
   limit. The caps that stay are capacity: seats, machines, Sol's account and
@@ -546,22 +557,24 @@ about an hour of the owner's time.
 - **Saved logins.** Agents never read one with the macOS `security` tool,
   which raises a password box on the owner's screen. They use the service's
   own signed-in tool.
-- **Context: finish at 45, hand off at 50, hard cap 70.** This is the one
-  hand-off rule for every role in both modes: lane, single agent,
-  orchestrator and director. Read it from the context bar in the pane's
-  status line.
+- **Context: compact, don't hand off.** This is the one context rule for
+  every role, in both modes and every variant. It replaces "finish at 45,
+  hand off at 50, hard cap 70": the outputs get a little sloppier at the end
+  of a long session, but the build moves considerably faster.
 
-  | Context | What the session does |
-  | --- | --- |
-  | Under 45 | Carries on. |
-  | 45 to 49 | Starts nothing new and finishes the task in hand (a pull request, a ticket, a fix round), then hands off. |
-  | 50 to 69 | Hands off now: the usual cut-off. Only when finishing the task in hand needs the context it holds may it run on, saying why in the note. |
-  | 70 and over | Hands off now, whatever is in hand. |
+  - **Build lanes and single agents** never hand off for context. They let
+    Claude Code compact the conversation by itself, and keep a short notes
+    file outside the tracked files (the round folder for a fleet lane, beside
+    its worktree for a single agent): the task, the rules it works to, the
+    files it owns, what is done and the next step. They update it at each
+    commit and reread it after each compaction.
+  - **Directors and orchestrators** hand off at 80 percent context, just
+    before Claude Code's automatic compaction would start, by the
+    orchestrator skill's `ctx.sh` gauge (`PREPARE` at 75, `HANDOVER` at 80),
+    through the boot and hand-over below.
 
-  The gauge is the orchestrator skill's `ctx.sh`, run with
-  `CTX_PREP=45 CTX_STOP=50` (it prints `PREPARE` at the first and `HANDOVER`
-  at the second). Single mode's lines and hand-off note are in
-  [SINGLE.md](SINGLE.md#hand-off-at-50-percent-context). Codex and Sol keep
+  Single mode's mechanics are in
+  [SINGLE.md](SINGLE.md#context-compact-dont-hand-off). Codex and Sol keep
   the context limits their own launch profiles set.
 - **Boot and hand-over.** A boot reads only the state note, the newest boot
   file, the register, the last 50 lines of the event log and owner files

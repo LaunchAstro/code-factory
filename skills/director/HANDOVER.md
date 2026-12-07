@@ -1,6 +1,6 @@
 # Handover
 
-Start step 1 when `ctx.sh` prints `PREPARE` (the skill's step 7), step 2 when it prints `HANDOVER` or `RELAY-LOG.md` has a `DIRWATCH` line for your pane, and finish inside METHOD's hard cap. A `HANDOVER` or `DIRWATCH` with no boot file written yet: do step 1 first, then step 2. Here n is your director number.
+Start step 1 when `ctx.sh` prints `PREPARE` (the skill's step 7), step 2 when it prints `HANDOVER` or `RELAY-LOG.md` has a `DIRWATCH` line for your pane, and finish before automatic compaction starts. A `HANDOVER` or `DIRWATCH` with no boot file written yet: do step 1 first, then step 2. Here n is your director number.
 
 1. **Write the boot file** `$ROUND/REMOTE-CONTROL-BOOT-<n+1>.md`:
    - First line: `Load the director skill and follow it. You take over from <your-pane> (director <n>, <seat>), remote control on as <PROJ>-Director-<n+1>.`

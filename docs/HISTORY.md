@@ -159,6 +159,23 @@ Sol on a piece, a plan or a stage.
   The director's read and the race attack carry the security lens on
   sensitive pieces.
 
+## Express, and lanes compact
+
+The owner asked for far less ceremony, to get a live app moving faster. Two
+changes:
+
+- **Express**, a fourth variant between production and prototype, and the
+  default when nobody picks one ([express.md](variants/express.md)): one Sol
+  round, then a check of the fixes only, a lane tests only what it changed,
+  four or five lanes, deploys at any time without the owner's go. A piece
+  touching sign-in or money moves up to hardened production by itself, and
+  one touching client data separation to production. Not called "fast",
+  which was dropped earlier.
+- **Context.** Lanes and single agents stop handing off at 45, 50 and 70
+  percent; they compact and keep a short notes file. Directors and
+  orchestrators hand off at 80 percent, just before automatic compaction
+  ([Seats, lanes and stops](METHOD.md#seats-lanes-and-stops)).
+
 ## Dropped, and why
 
 Every rule Code Factory dropped, replaced or reversed, so a returning rule can
@@ -227,3 +244,5 @@ be checked against it. A rule on this list comes back only through
 | 58 | The blind pair everywhere | The builder and Sol loop | [above](#the-blind-pair-retired) |
 | 59 | Leaving deslop out because it overlaps simplify | Superseded: METHOD's [section-end passes](METHOD.md#section-end-passes) run deslop on the code | none |
 | 60 | Orchestrator check-ins to the owner (cost, fill, holds, dispatch lines, section reports) | The owner gets only [What reaches the owner](METHOD.md#what-reaches-the-owner); the rest goes to the state note, which the director reads on each check | METHOD |
+| 61 | Context hand-off at 45 / 50 / 70 percent, every role | Lanes and single agents compact and keep a notes file; directors and orchestrators hand off at 80 percent | [above](#express-and-lanes-compact) |
+| 62 | Hardened production as the variant when nobody picks one | Express is the default; sign-in and money pieces still run as hardened production, client data separation as production | [METHOD.md](METHOD.md#build-variants) |

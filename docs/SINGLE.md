@@ -13,7 +13,8 @@ There is nothing in between.
 Both modes run one of the [build variants](METHOD.md#build-variants). This
 file is hardened production as written. Production is this file with the
 changes in [variants/production.md](variants/production.md), which win where
-the two disagree. A prototype follows
+the two disagree, and Express is production with the changes in
+[variants/express.md](variants/express.md). A prototype follows
 [variants/prototype.md](variants/prototype.md) instead of this file's review
 and merge steps.
 
@@ -22,8 +23,9 @@ and merge steps.
 - **The owner, or the session the owner is talking to,** names the area and
   the job and launches the agent with the `dispatch` skill, on a seat that a
   usage reader (a tool that reads each seat's remaining usage) shows has room.
-  At the hand-off line, the agent launches its own successor the same way
-  ([below](#hand-off-at-50-percent-context)).
+  If the agent must hand off (its seat runs out of room, or the owner
+  asks), it launches its own successor the same way
+  ([below](#context-compact-dont-hand-off)).
 - **The agent** (Opus 5.5 high unless the launch names another Claude
   model; never Codex, since Sol reviews its work) shapes, builds, ranks, gets
   the review its rank needs, and merges. Its steps are the
@@ -116,29 +118,26 @@ repository. It never merges around it:
   rank through without the status; the agent still runs it only once Sol has
   approved that exact head.
 
-## Hand-off at 50 percent context
+<a id="hand-off-at-50-percent-context"></a>
 
-A session that runs until Claude Code summarises itself loses the pull
-request heads, worktrees and Sol rounds it was holding. So the agent hands
-off to a fresh session first, by the context bar in its pane's status line.
-The numbers and what each band means are the one rule for every role in
-[METHOD.md](METHOD.md#seats-lanes-and-stops):
-finish at 45, hand off at 50, hard cap 70. Single mode names the bands with
-these lines:
+## Context: compact, don't hand off
 
-| Context | Line |
-| --- | --- |
-| Under 45 | GO |
-| 45 to 49 | WRAP |
-| 50 to 69 | HANDOFF |
-| 70 and over | HARD |
+A single agent doesn't hand off for context, in any variant. It lets Claude
+Code compact the conversation by itself, which drops the pull request heads,
+worktrees and Sol rounds it was holding, so it keeps them in a short notes
+file beside its worktree, never committed: the task, the rules it works to,
+the files it owns, what is done and the next step. It updates the file at
+each commit and rereads it after each compaction. The rule is in
+[METHOD.md](METHOD.md#seats-lanes-and-stops). It replaces the earlier
+hand-off at 45, 50 and 70 percent.
 
-[`orchestration/single/handoff.sh`](../orchestration/single/handoff.sh) does
-the mechanical part, and holds the three numbers:
+[`orchestration/single/handoff.sh`](../orchestration/single/handoff.sh)
+stays for a hand-off made for another reason (the seat runs out of room, or
+the owner asks):
 
-- `handoff.sh ctx` prints the line. The reading comes from the orchestrator
-  skill's `ctx.sh`, the same gauge reader the director and orchestrator hand
-  over by, which reads the bar off the herdr pane.
+- `handoff.sh ctx` reads the context gauge and always prints `CTX <n> GO`,
+  exit 0, so older callers carry on. The reading comes from the orchestrator
+  skill's `ctx.sh`, which reads the bar off the herdr pane.
 - `handoff.sh note <owner/repo> --clone <checkout> <pr>...` writes the
   hand-off note: each open pull request's number, branch, worktree (looked up
   in that clone only), head, Sol round and Sol verdict status, read live, and
