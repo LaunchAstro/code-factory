@@ -35,7 +35,7 @@ The lane fixes its own bugs, failing checks and review findings without asking. 
 
 **Director.** Kept thin. It routes the owner's words to the right place: a lane, the orchestrator, the roadmap or an issue. It keeps the orchestrators and the merges moving, and makes the build more efficient. It reads diffs only for sign-in, money and data separation. It stays quiet while work moves.
 
-**Context, every role:** finish at 45 percent, hand off at 50, hard cap 70 ([METHOD.md](METHOD.md#seats-lanes-and-stops)).
+**Context, every role:** lanes don't hand off for context; they compact and keep a short notes file. Directors and orchestrators hand off at 80 percent, just before automatic compaction ([METHOD.md](METHOD.md#seats-lanes-and-stops)).
 
 ## Models
 

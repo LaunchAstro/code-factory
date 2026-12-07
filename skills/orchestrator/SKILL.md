@@ -5,7 +5,7 @@ metadata:
   job: conduct a round of lanes
   form: workflow
   source: local
-  version: 0.7.1
+  version: 0.8.0
 ---
 
 Conduct the **round**: lanes build, review with Sol and own each piece to merged; you bind, brief, dispatch, verify by file and hold.
@@ -27,7 +27,7 @@ Conduct the **round**: lanes build, review with Sol and own each piece to merged
 4. **Dispatch.** Canary first, per [brief.md](brief.md#dispatch). Done when: every lane is `working` and replied `LANE-<LABEL>-BOOTED` with its model.
 5. **Tick.** Every wake, run [tick.md](tick.md). Done when: the state note holds this check-in.
 6. **Batch end.** Run [batch-end.md](batch-end.md). Done when: the section-end cleanup PR merged or held; at a stage end, Sol approved its exact head and the owner's OK is logged.
-7. **Hand over.** When `$S/ctx.sh` prints `HANDOVER` ([hand-off rule](../../docs/METHOD.md#seats-lanes-and-stops)), stop the current step at once and follow [handover.md](handover.md). Done when: `events.log` has your `ORCHESTRATOR-HANDOVER` line naming the successor's pane.
+7. **Hand over.** When `$S/ctx.sh` prints `HANDOVER` (at 80 percent, [context rule](../../docs/METHOD.md#seats-lanes-and-stops)), stop the current step at once and follow [handover.md](handover.md). Done when: `events.log` has your `ORCHESTRATOR-HANDOVER` line naming the successor's pane.
 8. **Close.** Close out every lane per [tick.md](tick.md#close-out); leave each round repository `git status` clean; route findings and narrative per the project's `AGENTS.md`; finish with one `close-out`. Done when: every ledger row is closed, the record names every lane, the state note holds the round report.
 
 ## Output
