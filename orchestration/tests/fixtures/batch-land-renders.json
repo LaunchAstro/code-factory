@@ -1,0 +1,8 @@
+{
+ "45ad031a895966128016dc130a890f3d8f8a90747c1bf16ff2bfa185fadd4636": "<p>Open findings: 0 (none)<br>\nOpen disputes: 0 (none)</p>\n<p>Reviewer: Sol (Codex)<br>\nModel: gpt-6.1-sol<br>\nHead SHA: acbb3e54417b3959180f97be1f99750e7e76fada<br>\nVerdict: approve<br>\nCode review: no findings</p>",
+ "f9f4d73ac219bfb0e2ee7b4059bc8f7efb1bf2e40eb204786ce8e9d9cb955138": "<p><strong>Why:</strong> a reason.<br>\n<strong>Risk:</strong> high, it touches sign-in.</p>",
+ "b943852da7f45f03452c8bb9301322f3eaaf38aa9bdf6f5abbaf908909b598ef": "<p>Open findings: 0 (none)<br>\nOpen disputes: 0 (none)</p>\n<p>Reviewer: Sol (Codex)<br>\nModel: gpt-6.1-sol<br>\nHead SHA: acbb3e54417b3959180f97be1f99750e7e76fada<br>\nVerdict: changes requested<br>\nCode review: changes requested</p>",
+ "269f41670ce8496c6a20f551e38fc6cf4aa64aadd70cd40c759d39268102347b": "<p>Open findings: 0 (none)<br>\nOpen disputes: 0 (none)</p>\n<p>Reviewer: Sol (Codex)<br>\nModel: gpt-6.1-sol<br>\nHead SHA: c284d06cae23d5ba2106ef90b657d6b030254936<br>\nVerdict: approve<br>\nCode review: no findings</p>",
+ "3c308baa9b8c18954e878bdec6e5cd40a2fb7df799bcc67602fc9e2721d802bb": "<p>Open findings: 0 (none)<br>\nOpen disputes: 0 (none)</p>\n<p>Reviewer: Sol (Codex)<br>\nModel: gpt-6.1-sol<br>\nHead SHA: acbb3e54417b3959180f97be1f99750e7e76fada<br>\nVerdict: approve<br>\nCode review: no findings</p>",
+ "a280d5cf5e460cd8afd7decff4cf24c752c81ebf4e440696628ee5e6818afcba": "<p>Verdict: approve</p>\n<p>Open findings: 0 (none)<br>\nOpen disputes: 0 (none)</p>\n<p>Reviewer: Sol (Codex)<br>\nModel: gpt-6.1-sol<br>\nHead SHA: acbb3e54417b3959180f97be1f99750e7e76fada<br>\nVerdict: changes requested<br>\nCode review: changes requested</p>"
+}

@@ -32,6 +32,12 @@ current build uses it.
   It enqueues, or on a repository with no merge queue merges directly;
   failed reads wait. See [enqueue.md](enqueue.md) for use,
   refusal outputs, fake-GitHub tests and round-boundary adoption.
+- `batch-land.mjs` lands up to 3 ready PRs from one batch on a repository
+  with no merge queue: one run of every prefix, each merge through
+  `enqueue.mjs --base` onto the main the batch assumed, reconciled and
+  alarmed afterwards, and the only carry of Sol's approval across an
+  identical rebase (private tickets #286, #272). Not adopted until a
+  throwaway run proves it. See [batch-land.md](batch-land.md).
 - `hosted-precheck.mjs` runs a batch of round lanes' ready PRs through the
   merge queue's units on hosted runners, as a draft PR. It posts
   `hosted/precheck` only when every unit ran in full, and refuses before

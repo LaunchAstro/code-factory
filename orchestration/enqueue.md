@@ -119,7 +119,7 @@ mutation; a change between the reads waits with `gate=base`. With no queue:
 - **The base, with `--base <full sha>`** (#286): as its last read before the
   merge, ahead of a director-read pass's status re-read, the script reads the
   base branch and waits with `gate=base reason=moved` when it is not that sha
-  (`gate=read-base` if the read fails). `batch-land.mjs` passes
+  (`gate=read-base` if the read fails). [batch-land.mjs](batch-land.md) passes
   the main its batch assumed. A merge landing between that read and GitHub's
   is not seen, since the merge binds the head's sha, not the base's; the
   caller checks the merge afterwards. With a merge queue, `--base` waits with
