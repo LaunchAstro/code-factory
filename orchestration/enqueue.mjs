@@ -1,6 +1,16 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from "node:child_process";
+import { deleteMergedHead, ensureDeleteOnMerge } from "./branch-cleanup.mjs";
+import { visible } from "./description.mjs";
+import {
+  READ,
+  SEAL,
+  SENSITIVE,
+  commentUrl,
+  complete,
+  digest,
+} from "./director-read.mjs";
 
 class Wait extends Error {
   /** @param {string} gate @param {string} reason @param {number} [code] */
@@ -16,7 +26,7 @@ const text = (value) => typeof value === "string" && value.length > 0;
 /** @param {unknown} value @returns {value is number} */
 const id = (value) => Number.isSafeInteger(value) && Number(value) > 0;
 
-/** @param {string[]} args @returns {{repo: string, pr: number, head: string, pane: string|null}} */
+/** @param {string[]} args @returns {{repo: string, pr: number, head: string, pane: string|null, base: string|null}} */
 function options(args) {
   /** @type {Record<string, string>} */
   const values = {};
@@ -25,13 +35,13 @@ function options(args) {
       value = args[i + 1];
     if (
       !flag ||
-      !["--repo", "--pr", "--head", "--pane"].includes(flag) ||
+      !["--repo", "--pr", "--head", "--pane", "--base"].includes(flag) ||
       !value ||
       flag in values
     )
       throw new Wait(
         "input",
-        "usage: --repo OWNER/REPO --pr NUMBER --head FULL_SHA [--pane HERDR_PANE]",
+        "usage: --repo OWNER/REPO --pr NUMBER --head FULL_SHA [--pane HERDR_PANE] [--base FULL_SHA]",
         2,
       );
     values[flag] = value;
@@ -39,20 +49,22 @@ function options(args) {
   const repo = values["--repo"] ?? "",
     pr = Number(values["--pr"]),
     head = values["--head"] ?? "",
-    pane = values["--pane"] ?? null;
+    pane = values["--pane"] ?? null,
+    base = values["--base"] ?? null;
   if (
     (pane !== null && !/^[A-Za-z0-9_.:-]+$/u.test(pane)) ||
     !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u.test(repo) ||
     !/^[1-9][0-9]*$/u.test(values["--pr"] ?? "") ||
     !id(pr) ||
-    !/^[a-f0-9]{40}$/u.test(head)
+    !/^[a-f0-9]{40}$/u.test(head) ||
+    (base !== null && !/^[a-f0-9]{40}$/u.test(base))
   )
     throw new Wait(
       "input",
       "expected repository, PR number and full lowercase SHA",
       2,
     );
-  return { repo, pr, head, pane };
+  return { repo, pr, head, pane, base };
 }
 
 /** @param {string} gate @param {string[]} args @param {(data: any) => any} validate @returns {any} */
@@ -138,60 +150,18 @@ const TEMPLATE =
 const TICKET =
   /^(?:(?:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#|https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/issues\/)[1-9][0-9]*$/u;
 
-// The description as GitHub shows it, one visible line per entry (#169). GitHub's own
-// renderer decides what is code (fenced or indented), a comment or a list continuation;
-// code blocks are dropped, inline code is kept but can never start a line.
-/** @param {string} body @returns {string[]} */
-function rendered(body) {
-  if (!body.trim()) return [];
-  let html;
-  try {
-    html = execFileSync("gh", ["api", "markdown", "--input", "-"], {
-      input: JSON.stringify({ text: body, mode: "gfm" }),
-      encoding: "utf8",
-      timeout: 10000,
-      maxBuffer: 8 * 1024 * 1024,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-  } catch {
-    throw new Wait("read-description", "failed-or-incomplete-response", 2);
-  }
-  /** @type {Record<string, string>} */
-  const named = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&", nbsp: " " };
-  return html
-    .replace(/<pre[\s\S]*?<\/pre>/giu, "\n")
-    .replace(/<del>[\s\S]*?<\/del>/giu, "")
-    .replace(
-      /<code[^>]*>([\s\S]*?)<\/code>/giu,
-      (_, code) => "`" + code.replace(/\*/gu, "\u2217") + "`",
-    )
-    .replace(/<strong>([\s\S]*?)<\/strong>/giu, "**$1**")
-    .replace(
-      /<br\s*\/?>|<\/?(p|li|ul|ol|h[1-6]|blockquote|div|table|tr|td|th)(\s[^>]*)?>/giu,
-      "\n",
-    )
-    .replace(/<[^>]+>/gu, "")
-    .replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/giu, (m, e) =>
-      e[0] === "#"
-        ? String.fromCodePoint(
-            e[1] === "x" || e[1] === "X"
-              ? parseInt(e.slice(2), 16)
-              : Number(e.slice(1)),
-          )
-        : (named[e.toLowerCase()] ?? m),
-    )
-    .split("\n");
-}
-
 // The price of the queue (owner, 15 October 2026): the description carries
 // one "**Why:**" line with a real reason, one "**Left undone:**" line listing
 // follow-up tickets or none, and "Closes #n" lines in GitHub's own keyword
 // form (one keyword per ticket, so auto-close works) or "Closes: none". The code is the truth; these point at it.
 /** @param {string|null} body @returns {string[]} */
 function described(body) {
-  const lines = rendered(body ?? "").map((l) =>
-    l.trim().replace(/^[-*] +/u, ""),
-  );
+  let lines;
+  try {
+    lines = visible(body ?? "");
+  } catch {
+    throw new Wait("read-description", "failed-or-incomplete-response", 2);
+  }
   const why = lines.filter((l) => l.startsWith("**Why:**"));
   const left = lines.filter((l) => l.startsWith("**Left undone:**"));
   const closes = lines.filter((l) => /^closes\b/iu.test(l));
@@ -514,8 +484,8 @@ function results(gate, endpoint, key, head) {
   );
 }
 
-/** @param {Required[]} required @param {any[]} runs @param {any[]} statuses @param {boolean} queue */
-function green(required, runs, statuses, queue) {
+/** @param {Required[]} required @param {any[]} runs @param {any[]} statuses @param {boolean} queue @param {string|null} [excused] a context a director-read pass answers */
+function green(required, runs, statuses, queue, excused = null) {
   if (queue && !required.length)
     throw new Wait("required-checks", "empty-list");
   // With no queue the merge is final, so every check on the head must have
@@ -541,7 +511,8 @@ function green(required, runs, statuses, queue) {
       if (!latest.has(key) || latest.get(key).id < c.id) latest.set(key, c);
     }
     for (const c of latest.values())
-      if (c.state !== "success") throw new Wait(c.context, c.state);
+      if (c.state !== "success" && c.context.toLowerCase() !== excused)
+        throw new Wait(c.context, c.state);
   }
   for (const r of required) {
     // Keep each app's newest run; an old green attempt cannot hide its rerun.
@@ -577,13 +548,14 @@ function green(required, runs, statuses, queue) {
 // records it as a commit status on the head it read (owner, 15 October 2026):
 // context "Sol verdict", state success to approve, failure to refuse. GitHub
 // binds a status to its commit and lets only people with write access set one,
-// so nothing here parses comments or looks up permissions. A refusal on this
-// head is never cleared by a later approval on the same head; a new head is.
+// so Sol's verdict needs no comment read or permission lookup. A refusal on
+// this head is never cleared by a later approval on the same head; a new head
+// is, and so is a director-read pass on this head (#448, below).
 const SOL = "Sol verdict";
 
-/** @param {{repo: string, head: string}} target */
-function reviewed(target) {
-  const statuses = read(
+/** @param {{repo: string, head: string}} target @returns {any[]} every status on the head */
+function verdicts(target) {
+  return read(
     "read-sol",
     [
       `repos/${target.repo}/commits/${target.head}/statuses?per_page=100`,
@@ -605,15 +577,122 @@ function reviewed(target) {
         )
       )
         throw new Error("status shape");
-      // GitHub matches status contexts without regard to case.
-      return all.filter((c) => c.context.toLowerCase() === SOL.toLowerCase());
+      return all;
     },
   );
-  if (!statuses.length) throw new Wait("sol", "missing");
-  if (statuses.some((c) => c.state === "failure" || c.state === "error"))
+}
+
+// GitHub matches status contexts without regard to case.
+/** @param {any[]} all @param {string} context */
+const named = (all, context) =>
+  all.filter((c) => c.context.toLowerCase() === context.toLowerCase());
+/** @param {any[]} list */
+const newest = (list) => list.reduce((a, b) => (b.id > a.id ? b : a));
+/** @param {any} pr @param {string} level */
+const sensitive = (pr, level) =>
+  level === "high" ||
+  pr.labels.nodes.some((/** @type {any} */ l) => SENSITIVE.test(l.name));
+
+/** @param {any[]} sol */
+function reviewed(sol) {
+  if (!sol.length) throw new Wait("sol", "missing");
+  if (sol.some((c) => c.state === "failure" || c.state === "error"))
     throw new Wait("sol", "changes-requested");
-  const newest = statuses.reduce((a, b) => (b.id > a.id ? b : a));
-  if (newest.state !== "success") throw new Wait("sol", newest.state);
+  const last = newest(sol);
+  if (last.state !== "success") throw new Wait("sol", last.state);
+}
+
+// A director-read pass (#448; METHOD, Review rounds: "a director read, not a
+// third round"). It stands for Sol's refusal on this exact head only when:
+// director-read.mjs wrote it (a "Director read" success status whose target is
+// a comment on this PR and whose description is that comment's sha256, set by
+// the comment's own author); the comment's record names this head, this
+// head's tree and the newest Sol status on the head, which has finished and
+// refused; and the piece is neither high risk nor labelled sensitive. Anything
+// less waits with gate=director-read.
+/** @param {{repo: string, pr: number, head: string}} target @param {any[]} sol @param {any} status */
+function directorRead(target, sol, status) {
+  if (status.state !== "success") throw new Wait("director-read", status.state);
+  const [, comment] =
+    String(status.target_url).match(commentUrl(target.repo, target.pr)) ?? [];
+  const [, seal] = String(status.description).match(SEAL) ?? [];
+  if (!comment || !seal) throw new Wait("director-read", "no-record");
+  const found = read(
+    "read-director-read",
+    [`repos/${target.repo}/issues/comments/${comment}`],
+    (data) => {
+      if (
+        typeof data.body !== "string" ||
+        !text(data.issue_url) ||
+        !text(data.user?.login)
+      )
+        throw new Error("comment shape");
+      return data;
+    },
+  );
+  if (
+    !found.issue_url
+      .toLowerCase()
+      .endsWith(`/repos/${target.repo}/issues/${target.pr}`.toLowerCase())
+  )
+    throw new Wait("director-read", "no-record");
+  if (
+    found.user.login !== status.creator?.login ||
+    digest(found.body) !== seal
+  )
+    throw new Wait("director-read", "record-mismatch");
+  // The whole record and its answered read, never a bare block (Sol S452-1).
+  const record = complete(found.body, target);
+  if (!record) throw new Wait("director-read", "incomplete-record");
+  if (record.Head !== target.head) throw new Wait("director-read", "other-head");
+  const last = newest(sol);
+  if (last.state !== "failure" && last.state !== "error")
+    throw new Wait("director-read", "sol-unfinished");
+  if (record["Sol status"] !== `${last.id} ${last.state}`)
+    throw new Wait("director-read", "sol-changed");
+  const tree = read(
+    "read-director-read",
+    [`repos/${target.repo}/git/commits/${target.head}`],
+    (data) => {
+      if (!/^[a-f0-9]{40}$/u.test(data.tree?.sha)) throw new Error("commit shape");
+      return data.tree.sha;
+    },
+  );
+  if (record.Tree !== tree) throw new Wait("director-read", "record-mismatch");
+}
+
+// Sol's statuses on the head, and whether a director-read pass stands for its
+// refusal. Sol's approval, or no Sol run at all, reads no record.
+/** @param {{repo: string, pr: number, head: string}} target @param {any} pr @param {string} level */
+function review(target, pr, level) {
+  const all = verdicts(target);
+  const sol = named(all, SOL),
+    reads = named(all, READ);
+  if (!reads.length || !sol.length) return { sol, pass: false };
+  try {
+    reviewed(sol);
+    return { sol, pass: false };
+  } catch {
+    // Sol has not approved this head: only now does a director read count.
+  }
+  if (sensitive(pr, level)) throw new Wait("director-read", "sensitive");
+  const status = newest(reads);
+  directorRead(target, sol, status);
+  return { sol, pass: true, ids: [newest(sol).id, status.id] };
+}
+
+// Right before the merge, a pass still stands only if no Sol run or director
+// read has landed on the head since it was checked (Sol S452-2). One landing
+// between this read and GitHub's merge is missed: the merge binds the head
+// sha, not its statuses (enqueue.md).
+/** @param {{repo: string, head: string}} target @param {number[]} ids */
+function unchanged(target, ids) {
+  const all = verdicts(target);
+  const now = [named(all, SOL), named(all, READ)].map((l) =>
+    l.length ? newest(l).id : 0,
+  );
+  if (now.some((n, i) => n !== ids[i]))
+    throw new Wait("director-read", "sol-changed");
 }
 
 // The repository's own merge method: a merge commit, else squash, else rebase,
@@ -675,7 +754,16 @@ function syncMap() {
   }
 }
 
-/** @type {{repo: string, pr: number, head: string, pane: string|null}|null} */
+/** @param {() => void} step @param {string} line */
+function contained(step, line) {
+  try {
+    step();
+  } catch {
+    console.log(line);
+  }
+}
+
+/** @type {{repo: string, pr: number, head: string, pane: string|null, base: string|null}|null} */
 let target = null;
 try {
   target = options(process.argv.slice(2));
@@ -687,6 +775,9 @@ try {
     const lines = described(initial.body);
     let warning = sectioned(lines);
     const queue = initial.isMergeQueueEnabled;
+    // --base binds a direct merge to the main its caller tested (#286); a
+    // queue builds its own combined head, so there is nothing to bind.
+    if (queue && target.base) throw new Wait("base", "queue-has-no-base-binding");
     const level = queue ? null : risk(lines);
     const dropped = drops(initial);
     const branchRules = rules(target.repo, initial);
@@ -704,9 +795,10 @@ try {
       "statuses",
       target.head,
     );
-    green(required, runs, statuses, queue);
+    const sol = level && level !== "low" ? review(target, initial, level) : null;
+    green(required, runs, statuses, queue, sol?.pass ? SOL.toLowerCase() : null);
     if (level === "low") lowRisk(target);
-    else if (level) reviewed(target);
+    else if (sol && !sol.pass) reviewed(sol.sol);
     const current = pull(target);
     eligible(current, target.head);
     // The final read re-renders only a description that changed since the first.
@@ -716,6 +808,8 @@ try {
       if (!queue) throw new Wait("description", "changed-during-reads");
       warning = sectioned(described(current.body));
     }
+    if (sol?.pass && sensitive(current, level ?? ""))
+      throw new Wait("director-read", "sensitive");
     if (drops(current).count !== dropped.count)
       throw new Wait("dropped", "changed-during-reads");
     if (
@@ -730,9 +824,29 @@ try {
       JSON.stringify(required)
     )
       throw new Wait("required-checks", "changed-list");
+    // Every gate but a pass's last status read has passed: switch on GitHub's
+    // own head-branch delete before the merge or enqueue (#14), which a later
+    // wait leaves harmless. A failure warns and carries on.
+    const cleanup = process.env.BRANCH_CLEANUP !== "0";
+    // Neither cleanup step may change this pass's result (Sol r2 on #414).
+    if (cleanup) contained(() => ensureDeleteOnMerge(target.repo), "WARN setting=delete_branch_on_merge reason=internal");
     if (!queue) {
       // GitHub refuses the merge if the head moved after these reads.
       const how = method(target.repo, currentRules);
+      // The base branch is still the main the caller tested on (#286). A
+      // merge landing between this read and GitHub's is not seen: GitHub's
+      // merge binds the head sha, not the base's (enqueue.md); the caller
+      // checks the merge afterwards. The director-read re-read stays last.
+      if (target.base) {
+        const ref = current.baseRef.name.split("/").map(encodeURIComponent).join("/");
+        const at = read("read-base", [`repos/${target.repo}/git/ref/heads/${ref}`], (data) => {
+          if (!/^[a-f0-9]{40}$/u.test(data.object?.sha)) throw new Error("ref shape");
+          return data.object.sha;
+        });
+        if (at !== target.base) throw new Wait("base", "moved");
+      }
+      // The last read before the merge (Sol S452-2).
+      if (sol?.pass) unchanged(target, sol.ids ?? []);
       read(
         "merge",
         [
@@ -751,6 +865,7 @@ try {
       console.log(
         `MERGED #${target.pr} head=${target.head} method=${how} risk=${level}`,
       );
+      if (cleanup) contained(() => deleteMergedHead(target.repo, target.pr), `BRANCH #${target.pr} failed reason=internal`);
       syncMap();
     } else if (current.mergeQueueEntry) {
       console.log(`ALREADY-QUEUED #${target.pr} head=${target.head}`);
