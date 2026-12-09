@@ -9,8 +9,8 @@ import { described, fixture, head } from "./enqueue-fixture.mjs";
 const maps = [
   "-\t0\tcom.launchastro.live-roadmap.serve",
   "-\t0\tcom.launchastro.live-roadmap.github",
-  "4242\t0\tcom.launchastro.work-map.example-project.github",
-  "-\t0\tcom.launchastro.work-map.example-project.agents",
+  "4242\t0\tcom.launchastro.work-map.agency-astro.github",
+  "-\t0\tcom.launchastro.work-map.agency-astro.agents",
   "-\t0\tcom.example.github",
 ].join("\n");
 const uid = process.getuid?.() ?? 0;
@@ -33,11 +33,11 @@ test("a merge kicks each work map's GitHub refresh, without -k", (t) => {
   assert.deepEqual(result.stdout.trim().split("\n"), [
     `MERGED #17 head=${head} method=merge risk=medium`,
     "SYNC com.launchastro.live-roadmap.github started",
-    "SYNC com.launchastro.work-map.example-project.github started",
+    "SYNC com.launchastro.work-map.agency-astro.github started",
   ]);
   assert.deepEqual(kicks(f), [
     ["kickstart", `gui/${uid}/com.launchastro.live-roadmap.github`],
-    ["kickstart", `gui/${uid}/com.launchastro.work-map.example-project.github`],
+    ["kickstart", `gui/${uid}/com.launchastro.work-map.agency-astro.github`],
   ]);
 });
 

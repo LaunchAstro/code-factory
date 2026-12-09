@@ -2,7 +2,7 @@
 
 The merge script, for any repository: point `--repo` at it. Where the base
 branch has GitHub's merge queue (Ops Astro), it queues the pull request.
-Where it has none (a private repository whose plan has no merge queue), it merges the
+Where it has none (every private repository on the Team plan), it merges the
 pull request itself behind the same gates plus Sol's approval
 ([With no merge queue](#with-no-merge-queue)).
 
@@ -114,7 +114,16 @@ mutation; a change between the reads waits with `gate=base`. With no queue:
   parses no comments. None waits with `gate=sol reason=missing`; `pending`
   waits with `reason=pending`. Any `failure` or `error` on this head waits
   with `reason=changes-requested`; a later `success` on the same head does
-  not clear it, a new head does.
+  not clear it, a new head does, and so does a
+  [director-read pass](#a-director-read-pass) on this head.
+- **The base, with `--base <full sha>`** (#286): as its last read before the
+  merge, ahead of a director-read pass's status re-read, the script reads the
+  base branch and waits with `gate=base reason=moved` when it is not that sha
+  (`gate=read-base` if the read fails). `batch-land.mjs` passes
+  the main its batch assumed. A merge landing between that read and GitHub's
+  is not seen, since the merge binds the head's sha, not the base's; the
+  caller checks the merge afterwards. With a merge queue, `--base` waits with
+  `reason=queue-has-no-base-binding`. Cases: `tests/enqueue-base-cases.mjs`.
 - **The merge** is `PUT pulls/<n>/merge` with `sha=<head>`, so GitHub refuses
   it if the head moved. The method is a merge commit, else squash, else
   rebase, as the repository settings and any `pull_request` rule both allow.
@@ -122,6 +131,62 @@ mutation; a change between the reads waits with `gate=base`. With no queue:
   `gate=merge`, exit 2, and is never retried.
 
 The direct path tests are `tests/enqueue-direct-cases.mjs` and Sol's proofs from PR #181, `tests/enqueue-sol-proof-cases.mjs`.
+
+### A director-read pass
+
+At the cap, a head Sol refused gets one director read, not a third round
+([METHOD](../docs/METHOD.md#review-rounds), ladder step 2;
+private ticket #448). A pass
+is recorded only by the kit's command, run in the director's herdr pane:
+
+```sh
+node orchestration/director-read.mjs --repo Example/project --pr 17 --head <full sha> --read ~/reads/pr-17.md
+```
+
+It refuses (`REFUSED gate=... reason=...`, exit 1; a failed read exits 2)
+unless the pane's workspace is a director's or HQ's (`caller`), the head is
+the PR's (`head`), the newest `Sol verdict` status on it has finished and
+refused (`sol`: `missing`, `pending` or `approved`), the PR is neither labelled
+sensitive or high risk nor ranked `**Risk:** high` in its rendered description,
+as the merge script reads it (`sensitive`), and the read file has a line
+`<id>: <reason>` for every id on the `Open findings:` and `Open disputes:`
+lines of Sol's verdict comment for that head, read through the trust gate
+(`read`, `sol-comment`). That comment is the newest trusted one whose last five
+non-blank lines are Sol's footer: `Reviewer: Sol (Codex)`, a `Model:`, this
+`Head SHA:`, a `Verdict:` of `approve` or `changes requested` and a `Code
+review:`, and whose render by GitHub (`gh api markdown`, one call per such
+comment, newest first) ends with those same five lines as plain text in the
+comment's own closing paragraph. GitHub's renderer, not a line scan, decides
+what is hidden, code or quoted: a footer in an HTML comment opened anywhere
+in a line, a fence, indented code, a `<pre>`, a blockquote, a list or a
+`<details>` block is no verdict. The open lines are read from that render too,
+and a render that fails refuses (exit 2) rather than falling back to an older
+comment. Then it posts the read as a comment starting `Director read
+<sha7>: pass` and ending in a record block (head, tree, Sol's status id and
+comment, the open ids, the read file's path and the sha256 of the read as
+posted, the director's pane), and sets a `Director read` success status on the
+head, targeting that comment, with `record sha256 <the comment's sha256>` as
+its description. It prints `DIRECTOR-READ #17 head=... comment=<url>`.
+
+The merge script takes that pass in place of Sol's refusal, and then excuses
+the `Sol verdict` failure from "every check on the head", only when the
+status's comment is on this PR, written by the status's author, unedited
+(its sha256 matches), and its record names this head, this head's tree and
+the newest `Sol verdict` status, which is a `failure` or `error`. The record
+must also be whole (`complete()` in `director-read.mjs`, which the command
+runs on its own comment before posting): every key once, the pass line, a
+read whose sha256 is the record's, and an answer line for each open id.
+As its last read before the merge, after the rules and merge-method reads,
+it reads the head's statuses again: a new `Sol verdict` or `Director read`
+since the check voids the pass. One that lands between that read and GitHub's
+merge is not seen: the merge binds the head sha, not its statuses, so that
+short window stays open. Otherwise it waits with
+`gate=director-read` and `reason=no-record`, `record-mismatch`,
+`incomplete-record`, `other-head`, `sol-unfinished` or `sol-changed`. A high-risk or sensitive piece waits with `reason=sensitive`: Sol, the
+second model, must approve its head, as before. With no `Sol verdict` at all
+it waits `gate=sol reason=missing`; with Sol's approval no record is read. A
+failed record read waits with `gate=read-director-read`, exit 2. Cases:
+`tests/enqueue-director-read-cases.mjs` and `tests/director-read-cases.mjs`.
 
 ## The work map hears of the merge
 
@@ -135,6 +200,35 @@ failed` for each. No such job prints `SYNC skipped reason=no-map`; no
 `launchctl` prints `SYNC skipped reason=launchctl-unavailable`.
 `WORK_MAP_SYNC=0` turns it off. Nothing here changes the merge's exit code.
 Cases: `tests/enqueue-sync-cases.mjs`, with a fake `launchctl`.
+
+## Merged head branches are deleted automatically
+
+Merged work leaves no branches behind ([#14](https://github.com/LaunchAstro/code-factory/issues/14), owner, 29 October 2026).
+`branch-cleanup.mjs` holds both steps; `BRANCH_CLEANUP=0` turns them off, and
+nothing in them changes the pass's exit code.
+
+- **The setting.** Once every gate has passed, before the merge or enqueue,
+  the script makes sure GitHub's "Automatically delete head branches"
+  (`delete_branch_on_merge`) is on, switching it on if not:
+  `SETTING delete_branch_on_merge on` or `turned-on`. An account that can't
+  prints `WARN setting=delete_branch_on_merge reason=cannot-enable` and the
+  pass carries on. To set up or check a repository on its own, run
+  `node orchestration/branch-cleanup.mjs --repo OWNER/REPO`. Queued merges
+  rely on this setting, since GitHub merges them later.
+- **After `MERGED`**, if GitHub left the head branch, the script deletes it,
+  first printing `BRANCH #17 deleting branch=<name> sha=<sha>`. The name is
+  percent encoded, so decode it first (`%2F` is `/`). Keep that line: for
+  `branch=feat%2Fx` it restores the branch with
+  `gh api repos/OWNER/REPO/git/refs -f 'ref=refs/heads/feat/x' -f sha=<sha>`,
+  as does the pull request's "Restore branch" button. The delete is a
+  `git push --force-with-lease` of the ref to that SHA, using `gh`'s
+  credential, so GitHub refuses it if anyone pushed after the merge. Then
+  `deleted`, `gone` (GitHub got there first) or `failed`. It keeps the
+  branch, printing `BRANCH #17 kept reason=...`, when it is a fork's
+  (`fork`), the default branch (`default`), protected (`protected`), moved
+  past the merged head (`moved`), the head of an open PR in any repository or
+  the base of one here (`in-use`), or a read failed (`unreadable`). Cases:
+  `tests/enqueue-branch-cleanup-cases.mjs`.
 
 ## Results
 
