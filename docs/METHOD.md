@@ -138,7 +138,9 @@ Merged code can still need a separate switch-on step.
    new head only when `git range-diff <old-base>..<approved-head>
    <new-base>..<new-head>` shows every commit identical. That carry reaches
    the merge script only through a quick Sol range-diff check of the new
-   head, or through a carry tool that checks it, once the repository has one.
+   head, or through the carry tool (private ticket #272,
+   [batch-land.mjs](../orchestration/batch-land.md#the-carry)) once a
+   project adopts it after a throwaway run.
    Never post a `Sol verdict` status by hand. Anything else gets Sol's narrow
    check of what changed, and Sol re-runs the proofs that change touches.
    That covers a product-line change, a resolved conflict, a merge of `main`

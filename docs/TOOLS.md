@@ -15,6 +15,7 @@ Use an isolated round copy for verification. See [watch command](../orchestratio
 | `node orchestration/watch.mjs landing-assessment --repo OWNER/REPO --round ROUND`                                            | Oldest independent READY candidate, remaining gate and owner |
 | `node orchestration/watch.mjs arrival-cap --repo OWNER/REPO --round ROUND`                                                   | Report waiting READY count against the cap; holds nothing    |
 | `node orchestration/watch.mjs touches --repo OWNER/REPO --round ROUND --settings FILE --lane LANE --paths JSON --brief FILE` | Check declared paths for dispatch collisions                 |
+| `node orchestration/batch-land.mjs check --repo OWNER/REPO --pr N [--pr N] [--pr N] -- CMD` then `land ID --repo OWNER/REPO` | Batch of up to 3 on a repo with no queue: every prefix run, each merge bound to its tested tree, the identical-rebase carry ([batch-land.md](../orchestration/batch-land.md)); not adopted yet |
 | `node orchestration/replay.mjs`                                                                                              | Fixed offline synthetic round replay; fake tools only        |
 | `node --test orchestration/tests/`                                                                                           | Kit and incident replay tests                                |
 | `node orchestration/archive/stages.mjs --check`                                                                              | Validate stage definitions                                   |
