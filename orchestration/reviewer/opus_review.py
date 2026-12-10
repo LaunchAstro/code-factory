@@ -75,7 +75,7 @@ def main():
         if j['head']['repo']['full_name'].lower() != args.repo.lower():
             raise ValueError('fork PR unsupported')
         labels = {x['name'] for x in j['labels']}
-        if 'builder:codex' not in labels or 'builder:opus' in labels:
+        if {label for label in labels if label.lower().startswith('builder:')} != {'builder:codex'}:
             raise ValueError('Opus requires an unambiguous builder:codex label')
     first = pr()
     pin(first)
@@ -116,7 +116,7 @@ def main():
     always = (policy / 'ALWAYS-BLOCKS.md').read_text()
     rubric = (policy / 'REVIEWER.md').read_text().replace("You are Sol (GPT-6.1-Sol at the prompt's risk-selected effort through the assigned shim)", f'You are {REVIEWER}')
     fix = f'Fix pass only: {base}..{args.head}. Answer every earlier finding, and inspect changed dependencies. Earlier review:\n{args.findings.read_text()}' if args.findings else ''
-    prompt = Path(__file__).with_name('OPUS-PROMPT.md').read_text().format(repo=args.repo, pr=args.pr, head=args.head, base=base, work=work, patch_path=folder / 'review.patch', criteria=criteria, always=always, rubric=rubric, checks=checks, fix=fix, REVIEWER=REVIEWER, MODEL=MODEL)
+    prompt = Path(__file__).with_name('OPUS-PROMPT.md').read_text().format(repo=args.repo, pr=args.pr, head=args.head, base=base, work=work, patch_path=folder / 'review.patch', criteria=criteria, always=always, rubric=rubric, checks=checks, granted='\n'.join(args.allow_check) or 'None. Use read tools only.', fix=fix, REVIEWER=REVIEWER, MODEL=MODEL)
     (folder / 'prompt.txt').write_text(prompt)
     pin(pr())
     env = {k: v for k, v in os.environ.items() if k not in ('GH_TOKEN', 'GITHUB_TOKEN', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDECODE', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY')}

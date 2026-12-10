@@ -13,6 +13,8 @@ def review_command(args, facts):
     if facts['headRefOid'] != args.head or facts['state'] != 'OPEN':
         raise ValueError('PR is closed or the requested head moved')
     labels = {item['name'] for item in facts['labels']}
+    if any(label.lower().startswith('builder:') and label not in {'builder:codex', 'builder:opus'} for label in labels):
+        raise ValueError('unknown or miscased builder label')
     if {'builder:codex', 'builder:opus'} <= labels:
         raise ValueError('conflicting builder labels')
     here = Path(__file__).resolve().parent

@@ -13,6 +13,9 @@ Ceilings: 30 minutes, 60 percent context. Reaching a ceiling means changes reque
 ===== Rubric =====
 {always}
 {rubric}
+===== Granted commands =====
+The working directory is already the review checkout. Run each command below exactly as written in a separate Bash call, without cd, env prefixes, chaining, or wrappers. Use Read/Glob/Grep for inspection. A denied inspection command does not mean these granted commands are denied; try each required granted command itself.
+{granted}
 ===== Checks =====
 {checks}
 {fix}
