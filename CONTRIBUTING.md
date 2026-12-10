@@ -24,12 +24,12 @@ proposed and made.
 ## The review
 
 Code Factory reviews and merges its own changes the way it builds anything
-else. Sol, a frontier model from a different company than the one that wrote
-the change (the builder is Claude; [FLEET.md](docs/FLEET.md#models)), reads
-it adversarially, every head until it approves the exact head
+else. The reviewer comes from a different vendor than the builder: Opus 5.5
+at medium for Codex-built PRs, Sol at the risk-selected effort for Opus-built
+PRs ([FLEET.md](docs/FLEET.md#models)). It reads the change adversarially, every head until it approves the exact head
 ([FLEET.md](docs/FLEET.md#review), rounds in
 [METHOD.md](docs/METHOD.md#review-rounds)), and the merge script lands it
-([SINGLE.md](docs/SINGLE.md#merge)). Sol's comment is the review of record:
+([SINGLE.md](docs/SINGLE.md#merge)). The selected reviewer's comment is the review of record:
 `Reviewer:`, `Model:`, `Head SHA:`, `Verdict:`, and a `Criterion:` line for
 every hold. A refusal without a criterion is not a hold. A later review does
 not clear an earlier refusal on the same head; a new head does.

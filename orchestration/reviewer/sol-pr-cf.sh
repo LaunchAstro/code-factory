@@ -32,6 +32,10 @@ if [[ $L == launchastro/code-factory-private ]]; then SUB=; TAG=cf$N; else SUB=/
 [[ -n $SUB && -z $SETUP ]] && { echo "sol-pr-cf.sh: $REPO needs its own --setup FILE; Code Factory's review setup is for Code Factory only"; exit 2; }
 [[ -z $SETUP || ( -f $SETUP && -x $SETUP ) ]] || { echo "sol-pr-cf.sh: --setup $SETUP is not an executable file"; exit 2; }
 [[ -n $SETUP ]] && SETUP=${SETUP:A}
+BUILDER_LABELS=$(gh pr view "$N" -R "$REPO" --json labels -q '.labels[].name') || exit 1
+if printf '%s\n' "$BUILDER_LABELS" | grep -qx 'builder:codex'; then
+  echo 'sol-pr-cf.sh: builder:codex requires opus-review.sh'; exit 2
+fi
 # Codex (#372): prefer the standalone build, then ~/.local/bin, then PATH.
 # Require Codex 0.162.1 or later and a readable version before making a review copy.
 SOL_CODEX=; for c in $HOME/.codex/packages/standalone/current/bin/codex $HOME/.local/bin/codex ${commands[codex]}; do

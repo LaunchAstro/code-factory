@@ -15,7 +15,7 @@ Whoever starts the work says which shape it is.
 
 **Lane.** A lane owns its piece until the piece has **merged**:
 1. Build it, test first.
-2. Start its own fresh Sol review, fix what the review finds, and re-review, until Sol approves the exact head ([Review rounds](METHOD.md#review-rounds) sets the rounds and the ladder at the cap).
+2. Start its own fresh independent review, fix what the review finds, and re-review, until the selected reviewer approves the exact head ([Review rounds](METHOD.md#review-rounds) sets the rounds and the ladder at the cap).
 3. Run the checks and the one-off record step.
 4. Write the three description lines (below), and mark the PR ready.
 5. Invoke `enqueue.mjs` for the PR and exact head. After a drop, invoke it again; one re-queue is permitted, then it refuses. Supply `--pane` for lane notification.
@@ -39,16 +39,18 @@ The lane fixes its own bugs, failing checks and review findings without asking. 
 
 ## Models
 
-Which model does each job, and at what effort, lives in your model list. This file keeps the rule behind it. Claude (Opus) builds, directs and orchestrates. Sol only reviews and never writes product code. The reviewer of record is always from a different company than the builder. A model's review of its own company's work clears nothing.
+Which model does each job, and at what effort, lives in your model list. Opus directs and orchestrates; builders may use Opus or Codex. Codex-built PRs use Opus 5.5 at medium; Opus-built PRs use Sol at the risk-selected effort. Set the builder label and use [Reviewer by builder](METHOD.md#reviewer-by-builder). The reviewer must come from a different vendor than the builder.
 
 ## Review
 
-**Sol effort, full and single mode:** [the shared risk rule](SOL-EFFORT.md)
+**Choose the reviewer first:** use `orchestration/reviewer/review-pr.py` with the PR and full head. Its builder label selects the other vendor.
+
+**Sol effort for Opus-built PRs, full and single mode:** [the shared risk rule](SOL-EFFORT.md)
 uses `medium` for every review except [high-risk ones](SOL-EFFORT.md#high-risk),
 which use `high`. Rank the PR before launching; keep its rank on fix passes.
 Review counts and the ordinary/sensitive build tags below do not select effort.
 
-- **Every head:** Sol, until it approves the exact head: product code, styling, wording, tests and docs alike, at the effort [its risk rank](SOL-EFFORT.md#high-risk) sets. Rounds and the cap: [Review rounds](METHOD.md#review-rounds).
+- **Every head:** the selected reviewer, until it approves the exact head: product code, styling, wording, tests and docs alike, at the effort [its risk rank](SOL-EFFORT.md#high-risk) sets. Rounds and the cap: [Review rounds](METHOD.md#review-rounds).
 - **Sign-in, money or data separation:** one Opus read as well, the director's.
 - **Never twice:** nothing is read by two gatekeepers for the same reason.
 
