@@ -19,6 +19,7 @@ The working directory is already the review checkout. Run each command below exa
 ===== Checks =====
 {checks}
 {fix}
+On approval, no line or bullet may begin with Criterion, Coverage, or Finding, even for resolved items. Describe resolved items with Resolved instead; reserve those prefixes for open blockers.
 End with exactly these five lines, choosing the appropriate verdict and code-review result:
 Reviewer: {REVIEWER}
 Model: {MODEL}
