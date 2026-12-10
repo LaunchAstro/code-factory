@@ -4,6 +4,73 @@ The reviewer's review is the one a required context reads. Two things hold at
 once: it posts as `<REVIEWER-ACCOUNT>`, and the active `gh` account stays
 `<GH-ACCOUNT>`. No lane runs `gh auth switch`.
 
+## Choose the reviewer
+
+Set `builder:codex` for a Codex builder or `builder:opus` for an Opus builder.
+Existing unlabelled PRs retain Sol. Run:
+
+```sh
+python3 orchestration/reviewer/review-pr.py <pr> <full-head> \
+  --repo <owner/repository> --clone <local-clone> \
+  --reviewer-account <login> --lane <lane>
+```
+
+Codex builders get `opus-review.sh`; Opus builders get `sol-pr-cf.sh`. The
+selector refuses conflicting builder labels and a closed or moved PR. For
+Sol on a repository other than Code Factory, also pass `--sol-setup` with
+its existing setup hook. The runners keep their own builder-label guard.
+
+The Opus command is also available directly:
+
+```sh
+orchestration/reviewer/opus-review.sh <pr> <full-head> \
+  --repo <owner/repository> --clone <local-clone> \
+  --reviewer-account <login> --claude <subscription-launcher> \
+  --criteria <numbered-criteria-file> --checks <check-instructions-file>
+```
+
+Without `--criteria`, it reads the PR and closing issues. `--checks` names
+existing targeted checks, never a whole-suite run. A fix check adds
+`--fix-from <previous-full-head>` and `--findings <previous-review-file>`;
+only that fix range is reviewed, with every earlier finding answered.
+
+[`OPUS-PROMPT.md`](OPUS-PROMPT.md) uses the same Always blocks and Reviewer
+rubric as Sol. The runner pins `claude-opus-5-5` at `medium` and uses subscription
+sign-in. It removes API-provider overrides and GitHub credentials from the
+model's environment. Claude denies unapproved commands and permission prompts, with restricted
+settings, no custom instructions, no hooks, no skills and no MCP servers.
+It reads a separate checkout; it cannot edit product code or tests, commit,
+push, install packages or publish the review. Allow each trusted test command explicitly with `--allow-check`, for example
+`--allow-check 'python3 -B orchestration/tests/opus-record-cases.py'`. Temporary
+test fixtures are permitted; product code and tests must stay unchanged.
+A required proof it cannot run
+is a coverage hold.
+
+The runner validates the final record and rechecks the live head and label
+before publishing one comment and the `Sol verdict` status. The context name
+is retained for the existing merge gate. An approval with a finding or coverage
+gap is refused. A command failure or stale head never implies approval.
+
+The record ends with these five lines:
+
+```text
+Reviewer: Opus 5.5 (medium)
+Model: claude-opus-5-5
+Head SHA: <full-head>
+Verdict: approve
+Code review: no findings
+```
+
+A refusal uses `Verdict: changes requested`. Its `Code review:` line is
+`changes requested` for a code finding or `no findings` for a coverage-only hold.
+Director escalation, batch carries and single-mode round counts currently
+parse Sol records only. See [the current limitations](../../docs/METHOD.md#reviewer-by-builder).
+Artifacts default to `~/Desktop/Agents/temp/cf-opus`; `--artifacts` overrides
+that directory. They can contain private diffs. Keep them out of repositories.
+Remove the review copy after inspecting the result and preserving needed proof
+files. A failed publication is reported; the runner never retries a comment
+write automatically.
+
 ## The token file
 
 `codex-shim.sh` reads the reviewer account's GitHub token from one file,

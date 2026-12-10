@@ -21,6 +21,40 @@ Dropped rules and why are in [HISTORY.md](HISTORY.md#dropped-and-why); check
 there before bringing one back. Changes follow
 [FLEET.md](FLEET.md#how-this-changes).
 
+## Reviewer by builder
+
+The reviewer must come from a different vendor than the builder. Set the
+builder label before the first review and keep it accurate on fix passes.
+
+| Builder | PR label | Reviewer |
+| --- | --- | --- |
+| Codex, including Sol or Astra | `builder:codex` | Opus 5.5 at medium effort |
+| Opus | `builder:opus`, or an existing unlabelled PR | Sol at the risk-selected effort |
+
+Use [`review-pr.py`](../orchestration/reviewer/README.md#choose-the-reviewer)
+to select the runner. Conflicting labels or a moved head refuse the launch.
+The Opus runner refuses a PR without `builder:codex`; the Sol PR runner refuses
+one with it. A model never approves another model from its own vendor.
+
+The review rounds, blocking classes, fix checks and promotion rules below
+apply to the selected reviewer. The director's separate read of sensitive
+work still applies; the scripted escalation at the round cap has the
+limitation below. Older references to Sol in these
+rules describe that review role; Sol's CLI and effort settings still apply
+only to Sol. The Opus record names its own model and exact reviewed head.
+Both runners set `Sol verdict`, the existing required commit-status context.
+Do not rename the context in a repository's ruleset or post it by hand.
+
+The portable batch approval carry currently parses Sol records. An Opus-reviewed
+PR whose head changes needs an Opus fix/range check on the new head before
+landing; do not use a Sol carry as a substitute. The scripted
+`director-read.mjs` escalation also accepts only Sol records and ledger
+counts. An Opus refusal at the cap stays held for the orchestrator; do not
+use that script or a Sol review to override it. The single-mode handoff tool
+reports Sol round counts only, so it does not count Opus rounds yet. These
+consumer integrations are tracked separately; the Opus approval status can
+still pass the existing direct merge gate.
+
 ## What reaches the owner
 
 **Standing permission.** The orchestrator decides every routine build

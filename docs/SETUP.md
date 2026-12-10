@@ -5,6 +5,27 @@ that pushes to a LaunchAstro repository ([Sign your commits](#sign-your-commits)
 Seats boot with the `claude-subscription-switch` skill's
 `claude-seat-up`, and a build starts from [METHOD.md](METHOD.md).
 
+## Reviewers
+
+*Current.* Install and sign in to both subscription CLIs, Claude Code and
+Codex. Codex-built PRs use Opus 5.5 at medium; Opus-built PRs use Sol at the
+risk-selected effort. No API credit is needed for the Opus path.
+
+Configure the reviewer token file in `orchestration/reviewer/codex-shim.sh`
+as the [reviewer setup](../orchestration/reviewer/README.md) describes.
+The Opus runner checks `--reviewer-account` against that authenticated login;
+it never switches the active GitHub account. Supply `--claude /path/to/launcher`
+for a subscription seat launcher, or use the signed-in `claude` default.
+It needs Claude Code's `--restricted`, `--safe-mode` and noninteractive denied-by-default
+permissions. An unsupported CLI fails the run without posting approval.
+
+Install the `build-review` rubric (`ALWAYS-BLOCKS.md` and `REVIEWER.md`) under
+`~/.claude/skills`, or pass `--policy-root`. Follow
+[Choose the reviewer](../orchestration/reviewer/README.md#choose-the-reviewer)
+for the command and the label to set. Keep review artifacts outside the clone.
+
+## Archived prerequisites
+
 Eleven things have to be installed and signed in before a round starts. Each line
 gives the command that proves the tool is there; every one must exit 0.
 
