@@ -80,7 +80,7 @@ test('check passes when only old files are unowned, and counts them', (t) => {
   g('commit', '-q', '-m', 'owned');
   const r = run(root, 'check', '--base', 'main');
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /1 owned by no section/);
+  assert.match(r.stdout, /1 owned by no section/u);
 });
 
 test('check fails on an added unowned file and names it with the fix', (t) => {
@@ -92,10 +92,10 @@ test('check fails on an added unowned file and names it with the fix', (t) => {
   g('commit', '-q', '-m', 'new area');
   const r = run(root, 'check', '--base', 'main');
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /1 added file\(s\) belong to no section/);
-  assert.match(r.stderr, /^ {2}newarea\/thing\.ts$/m);
-  assert.doesNotMatch(r.stderr, /c\.ts/);
-  assert.match(r.stderr, /docs\/map\/sections\.json/);
+  assert.match(r.stderr, /1 added file\(s\) belong to no section/u);
+  assert.match(r.stderr, /^ {2}newarea\/thing\.ts$/mu);
+  assert.doesNotMatch(r.stderr, /c\.ts/u);
+  assert.match(r.stderr, /docs\/map\/sections\.json/u);
 });
 
 test('a file renamed into an unowned path counts as added', (t) => {
@@ -106,7 +106,7 @@ test('a file renamed into an unowned path counts as added', (t) => {
   g('commit', '-q', '-m', 'move');
   const r = run(root, 'check', '--base', 'main');
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /stray\/a\.ts/);
+  assert.match(r.stderr, /stray\/a\.ts/u);
 });
 
 test('an invalid map stops with every problem named', (t) => {
@@ -121,9 +121,9 @@ test('an invalid map stops with every problem named', (t) => {
   const { root } = repo(t, bad);
   const r = run(root, 'which', 'a/b');
   assert.equal(r.status, 2);
-  assert.match(r.stderr, /section engine: does is empty/);
-  assert.match(r.stderr, /section engine: id appears twice/);
-  assert.match(r.stderr, /not a glob: ""/);
+  assert.match(r.stderr, /section engine: does is empty/u);
+  assert.match(r.stderr, /section engine: id appears twice/u);
+  assert.match(r.stderr, /not a glob: ""/u);
 });
 
 test('a missing map and a missing --base are errors, not a pass', (t) => {
@@ -133,5 +133,5 @@ test('a missing map and a missing --base are errors, not a pass', (t) => {
     encoding: 'utf8',
   });
   assert.equal(r.status, 2);
-  assert.match(r.stderr, /cannot read the map/);
+  assert.match(r.stderr, /cannot read the map/u);
 });

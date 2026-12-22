@@ -20,7 +20,7 @@ import { pathToFileURL } from 'node:url';
 
 export const SCHEMA = 'repo-map/1';
 export const DEFAULT_MAP = 'docs/map/sections.json';
-const ID = /^[a-z][a-z0-9-]{0,39}$/;
+const ID = /^[a-z][a-z0-9-]{0,39}$/u;
 
 /** "**" spans folders, "*" stays inside one, "?" is one character. */
 export function globToRegExp(glob) {
@@ -33,9 +33,9 @@ export function globToRegExp(glob) {
       i += slash ? 2 : 1;
     } else if (c === '*') out += '[^/]*';
     else if (c === '?') out += '[^/]';
-    else out += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    else out += c.replaceAll(/[.+^${}()|[\]\\]/gu, '\\$&');
   }
-  return new RegExp(`^${out}$`);
+  return new RegExp(`^${out}$`, 'u');
 }
 
 /** Reads and validates a map file; throws with every problem found. */
@@ -44,7 +44,7 @@ export function readMap(file) {
   try {
     map = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
-    throw new Error(`cannot read the map ${file}: ${error.message}`);
+    throw new Error(`cannot read the map ${file}: ${error.message}`, { cause: error });
   }
   const problems = [];
   if (map?.schema !== SCHEMA) problems.push(`schema must be "${SCHEMA}"`);
@@ -69,7 +69,8 @@ export function readMap(file) {
   ];
   for (const g of globs)
     if (typeof g !== 'string' || !g) problems.push(`not a glob: ${JSON.stringify(g)}`);
-  if (problems.length) throw new Error(`the map ${file} is not valid:\n  ${problems.join('\n  ')}`);
+  if (problems.length > 0)
+    throw new Error(`the map ${file} is not valid:\n  ${problems.join('\n  ')}`);
   return map;
 }
 
@@ -78,7 +79,7 @@ export function compile(map) {
   const rule = (section, glob) => ({
     section,
     re: globToRegExp(glob),
-    weight: glob.replace(/[*?]/g, '').length,
+    weight: glob.replaceAll(/[*?]/gu, '').length,
   });
   const rules = [
     ...map.shared.map((g) => rule(null, g)),
@@ -123,7 +124,7 @@ export function main(argv, out = console.log, err = console.error) {
     const mapFile = join(root, opts.map);
     const owner = compile(readMap(mapFile));
     if (command === 'which') {
-      if (!opts.rest.length) throw new Error('which needs at least one path');
+      if (opts.rest.length === 0) throw new Error('which needs at least one path');
       for (const p of opts.rest) out(`${p}\t${owner(p) ?? 'unowned'}`);
       return 0;
     }
@@ -134,7 +135,7 @@ export function main(argv, out = console.log, err = console.error) {
       const added = new Set(addedSince(root, opts.base));
       const newUnowned = unowned.filter((p) => added.has(p));
       out(`repo-map: ${tracked.length} tracked files, ${unowned.length} owned by no section.`);
-      if (newUnowned.length) {
+      if (newUnowned.length > 0) {
         err(`repo-map: ${newUnowned.length} added file(s) belong to no section in ${opts.map}:`);
         for (const p of newUnowned) err(`  ${p}`);
         err(`Add a path glob for each to the section that owns it in ${opts.map}, or to "shared".`);
