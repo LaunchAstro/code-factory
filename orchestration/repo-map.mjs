@@ -67,7 +67,8 @@ export function readMap(file) {
       Array.isArray(s?.paths) ? s.paths : [],
     ),
   ];
-  for (const g of globs) if (typeof g !== 'string' || !g) problems.push(`not a glob: ${JSON.stringify(g)}`);
+  for (const g of globs)
+    if (typeof g !== 'string' || !g) problems.push(`not a glob: ${JSON.stringify(g)}`);
   if (problems.length) throw new Error(`the map ${file} is not valid:\n  ${problems.join('\n  ')}`);
   return map;
 }
@@ -97,7 +98,9 @@ const lines = (text) => text.split('\n').filter(Boolean);
 /** Paths added (or renamed to) between the merge base of <base> and HEAD. */
 export function addedSince(root, base) {
   const mergeBase = git(root, ['merge-base', base, 'HEAD']).trim();
-  return lines(git(root, ['diff', '--name-only', '--no-renames', '--diff-filter=A', mergeBase, 'HEAD']));
+  return lines(
+    git(root, ['diff', '--name-only', '--no-renames', '--diff-filter=A', mergeBase, 'HEAD']),
+  );
 }
 
 function parse(argv) {
@@ -147,4 +150,5 @@ export function main(argv, out = console.log, err = console.error) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(main(process.argv.slice(2)));
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href)
+  process.exit(main(process.argv.slice(2)));
