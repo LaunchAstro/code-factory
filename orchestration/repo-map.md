@@ -12,6 +12,7 @@ reads the same file, so there is one source.
 {
   "schema": "repo-map/1",
   "shared": ["package.json", "**/package.json", "docs/**"],
+  "tests": ["tests/**", "**/*.test.*"],
   "sections": [
     {
       "id": "engine",
@@ -50,8 +51,35 @@ parse or validate, or a missing `--base`, exits 2.
 Fix a failure in the same pull request: add a glob for the new path to the
 section that owns it, or to `shared` when no single section does.
 
+## Connections
+
+    node orchestration/repo-map.mjs connections --write
+    node orchestration/repo-map.mjs connections --check
+
+`--write` generates `docs/map/connections.md` (`--out` to change it) from the
+tracked tree; `--check` regenerates it in memory and fails (exit 1) when the
+committed file differs, printing each added (`+`) and removed (`-`) line.
+
+- **Packages** are the workspace folders: `pnpm-workspace.yaml`'s
+  `packages` globs, else the root manifest's `workspaces`, else every folder
+  holding a `package.json`. A package depends on another through its
+  manifest's dependencies or through an import in its source.
+- **Sections** depend on each other through imports. Each static specifier
+  (`import ... from`, `export ... from`, a side-effect `import`, a literal
+  `import()` or `require()`) is resolved to a tracked file, trying the
+  TypeScript spellings of a `.js` path and `index` files. A workspace
+  package name resolves through its manifest's `exports`, `module`, `main` or
+  `src/index`; when nothing resolves, the edge goes to the section most of
+  that package's files belong to.
+- Test files make no edge: they import across the whole tree. The map's
+  optional `tests` globs say which files are tests (default `tests/**`,
+  `**/*.test.*`, `**/*.spec.*`).
+- The output is sorted and carries no time, so two runs on one tree write
+  the same bytes.
+
 ## In a project
 
-Copy this file and `repo-map.mjs` into the project with the Code Factory
+Copy this file, `repo-map.mjs` and the `repo-map/` folder into the project with the Code Factory
 commit they came from, run `check` in the gate every pull request takes, and
-link the map from the project's entry point for agents.
+run `connections --check` there too, and link the map and the connections
+file from the project's entry point for agents.
