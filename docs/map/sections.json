@@ -1,0 +1,117 @@
+{
+  "schema": "repo-map/1",
+  "about": "Every tracked path belongs to one section, to shared, or to no one. The matching glob with the most literal characters owns a path; on a tie the earlier rule wins (shared first, then sections in this order). The Work Map reads this file. Check with: node orchestration/repo-map.mjs check --base origin/main.",
+  "shared": [
+    "*.md",
+    "LICENSE*",
+    "NOTICE",
+    ".gitignore",
+    "docs/**",
+    ".github/**",
+    "orchestration/README.md",
+    "orchestration/archive/**",
+    "orchestration/tests/fixtures/**",
+    "orchestration/tests/index*"
+  ],
+  "sections": [
+    {
+      "id": "template",
+      "title": "Project template",
+      "does": "The starting repository every new project is made from: its scripts, checks, agent settings, skills and docs.",
+      "paths": ["template/**"]
+    },
+    {
+      "id": "skills",
+      "title": "Agent skills",
+      "does": "The skills the director, orchestrator, lanes and sub-agents follow, and the tool that fetches skills from their sources.",
+      "paths": ["skills/**", "orchestration/skills/**", "orchestration/tests/fetch*"]
+    },
+    {
+      "id": "lanes",
+      "title": "Lane queue and landing",
+      "does": "Declaring a lane's piece, queueing it, the events log, touched paths, PR descriptions, batch landing, replay and lane reports.",
+      "paths": [
+        "orchestration/declare*",
+        "orchestration/enqueue*",
+        "orchestration/events*",
+        "orchestration/touches*",
+        "orchestration/description.mjs",
+        "orchestration/main-module.mjs",
+        "orchestration/branch-cleanup.mjs",
+        "orchestration/batch-land*",
+        "orchestration/replay*",
+        "orchestration/lane-report*",
+        "orchestration/tests/declare*",
+        "orchestration/tests/enqueue*",
+        "orchestration/tests/events*",
+        "orchestration/tests/touches*",
+        "orchestration/tests/main-module*",
+        "orchestration/tests/batch-land*",
+        "orchestration/tests/round-replay*",
+        "orchestration/tests/lane-report*",
+        "orchestration/tests/stages*",
+        "orchestration/tests/factory*"
+      ]
+    },
+    {
+      "id": "watch",
+      "title": "Watchers",
+      "does": "Watching lanes, landings and GitHub, and the director's read of them.",
+      "paths": [
+        "orchestration/watch*",
+        "orchestration/director-read.mjs",
+        "orchestration/tests/watch*",
+        "orchestration/tests/director-read*",
+        "orchestration/tests/coverage*",
+        "orchestration/tests/stderr-pipe*"
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Review and trust",
+      "does": "Running reviewers on pull requests, their prompts and rules, and the trust gate that decides which authors and files need what review.",
+      "paths": [
+        "orchestration/reviewer/**",
+        "orchestration/trust-gate/**",
+        "orchestration/tests/sol*",
+        "orchestration/tests/opus*",
+        "orchestration/tests/codex*",
+        "orchestration/tests/reviewer*",
+        "orchestration/tests/trust-gate*"
+      ]
+    },
+    {
+      "id": "checks",
+      "title": "Checks and the build machine",
+      "does": "Pre-checks before a merge, the queued check runner on the build machine, lane sweeps and the copy sweep.",
+      "paths": [
+        "orchestration/m5/**",
+        "orchestration/precheck/**",
+        "orchestration/precheck-*",
+        "orchestration/hosted-precheck*",
+        "orchestration/copy-sweep.sh",
+        "orchestration/tests/precheck*",
+        "orchestration/tests/hosted-precheck*",
+        "orchestration/tests/check-queue*",
+        "orchestration/tests/lane-sweep*"
+      ]
+    },
+    {
+      "id": "seats",
+      "title": "Seats and handoff",
+      "does": "Starting agent sessions on a chosen subscription seat, and handing a single-agent run on.",
+      "paths": [
+        "orchestration/seats/**",
+        "orchestration/single/**",
+        "orchestration/tests/seat-up*",
+        "orchestration/tests/single-handoff*"
+      ]
+    },
+    {
+      "id": "repo-map",
+      "title": "Section map tool",
+      "does": "The repo-map tool: the section map file, the path check, the generated connections file and the status file.",
+      "paths": ["orchestration/repo-map*", "orchestration/repo-map/**", "orchestration/tests/repo-map*"]
+    }
+  ]
+}
