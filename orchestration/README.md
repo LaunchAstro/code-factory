@@ -12,7 +12,8 @@ current build uses it.
 ## Current tools
 
 - `repo-map.mjs` reads a project's section map from the project itself and
-  fails a pull request that adds a file no section owns. See [repo-map.md](repo-map.md).
+  fails a pull request that adds a file no section owns or leaves its generated
+  connections file stale. See [repo-map.md](repo-map.md).
 - `lane-report.mjs` classifies an explicit fleet inventory and writes local
   reports. Its live transport stays sealed pending review and parent release.
   See the [reference](lane-report.md) and [trial runbook](lane-report-trial.md).
