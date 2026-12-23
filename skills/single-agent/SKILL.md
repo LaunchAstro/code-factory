@@ -5,7 +5,7 @@ metadata:
   job: own one area's work
   form: workflow
   source: local
-  version: 0.5.0
+  version: 0.6.0
 ---
 
 **Own** one area's work to merged; read Code Factory's [SINGLE.md](../../docs/SINGLE.md) first.
@@ -27,7 +27,7 @@ metadata:
 3. **Build test-first.** Run each new test red for its criterion's reason, then build to green. Done when: the red line and green run are saved.
 4. **Check.** Update from `main`; run the repo's checks and every row of [CHECKLIST.md](../../docs/CHECKLIST.md). Done when: checks are green; every row has a proof or exclusion.
 5. **Rank** per SINGLE.md's [Risk](../../docs/SINGLE.md#risk), with a fresh sub-agent's blind rank; the higher stands, unsure is higher. Done when: the rank and reason are written down.
-6. **Open the pull request** with the loading bay's three lines ([enqueue.md](../../orchestration/enqueue.md#the-loading-bays-gates)), `**Risk:** <rank>, <reason>` on a private repo, and step 3's proof. Done when: `gh pr view` shows them and the head SHA.
+6. **Open the pull request** with the loading bay's three lines ([enqueue.md](../../orchestration/enqueue.md#the-loading-bays-gates)), `**Risk:** <rank>, <reason>` on a private repo, and step 3's proof. In `C`, label its tickets: `node orchestration/ticket-labels.mjs pr --repo <owner/repo> --pr <n>`. Done when: `gh pr view` shows them and the head SHA.
 7. **Review to the rank** per [REVIEW.md](REVIEW.md): Sol on every head, SINGLE.md's rounds by rank, high's fresh Opus read. Done when: Sol approves the exact head, or the PR carries the `hold` label.
 8. **Merge.** In `C`: `node orchestration/enqueue.mjs --repo <owner/repo> --pr <n> --head <full-sha>`. Any answer but `MERGED`: [MERGE.md](MERGE.md). Done when: `gh pr view` shows it merged, or held.
 9. **Close.** Work left: step 2. Your seat runs out of room, or the owner asks you to hand off: [HANDOFF.md](HANDOFF.md). A hold or the last merge ends the job: `close-out`. Done when: back at step 2, handed off, or the close-out record exists.

@@ -34,6 +34,7 @@
       "paths": [
         "orchestration/declare*",
         "orchestration/enqueue*",
+        "orchestration/build-note*",
         "orchestration/events*",
         "orchestration/touches*",
         "orchestration/description.mjs",
@@ -44,6 +45,7 @@
         "orchestration/lane-report*",
         "orchestration/tests/declare*",
         "orchestration/tests/enqueue*",
+        "orchestration/tests/build-note*",
         "orchestration/tests/events*",
         "orchestration/tests/touches*",
         "orchestration/tests/main-module*",
@@ -111,8 +113,15 @@
     {
       "id": "repo-map",
       "title": "Section map tool",
-      "does": "The repo-map tool: the section map file, the path check, the generated connections file and the status file.",
-      "paths": ["orchestration/repo-map*", "orchestration/repo-map/**", "orchestration/tests/repo-map*"]
+      "does": "The repo-map tool: the section map file, the path check, the generated connections file and the status file; and the tool that labels tickets from the map.",
+      "paths": [
+        "orchestration/repo-map*",
+        "orchestration/repo-map/**",
+        "orchestration/tests/repo-map*",
+        "orchestration/ticket-labels*",
+        "orchestration/ticket-labels/**",
+        "orchestration/tests/ticket*"
+      ]
     }
   ]
 }
