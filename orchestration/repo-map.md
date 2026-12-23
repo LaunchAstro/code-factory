@@ -77,6 +77,31 @@ committed file differs, printing each added (`+`) and removed (`-`) line.
 - The output is sorted and carries no time, so two runs on one tree write
   the same bytes.
 
+## Status
+
+    node orchestration/repo-map.mjs status --snapshot <data>/snapshot.json --cache <data>/work-cache.json
+
+Writes `docs/map/status.md` (`--out` to change it) from a Work Map Sync's
+data folder: one row per section in map order with its state, its done and
+total ticket counts, its open major and minor bugs by number, and a count of
+its open bugs with no rating.
+
+- A section is `built` when every ticket placed in it is done, `not started`
+  when none is, `partial` in between, and `unknown` when the snapshot has no
+  row for it. This is ticket progress, not proof of a deployment.
+- An open major or minor bug is an open ticket in the section's bug list
+  that the Work Map classifies as major or minor. Any other open bug in the
+  list (classed `bug` or `unknown`) is unrated and only counted. A ticket
+  carrying one of the private labels (`--private-labels`, default
+  `security,sensitive`, read from the cache) is neither listed nor counted,
+  so the public file never signals a security issue's severity.
+- Only section ids, titles from the map, counts and ticket numbers are
+  written: never a ticket title, note or link.
+- A snapshot whose ticket progress is not complete is refused (exit 1) and
+  the file is left as it was.
+- The file records the snapshot's time; it changes only when a Sync does,
+  and lands through an ordinary pull request.
+
 ## In a project
 
 Copy this file, `repo-map.mjs` and the `repo-map/` folder into the project with the Code Factory
