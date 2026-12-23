@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { deleteMergedHead, ensureDeleteOnMerge } from "./branch-cleanup.mjs";
 import { visible } from "./description.mjs";
 import {
@@ -754,6 +755,20 @@ function syncMap() {
   }
 }
 
+// After MERGED, one build note on each ticket the pull request closes or
+// advances (#35). A note already there is not repeated, so a failed one is
+// put right by running build-note.mjs again.
+/** @param {{repo: string, pr: number}} merged */
+function noteTickets({ repo, pr }) {
+  if (process.env.BUILD_NOTE === "0") return;
+  const note = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL("./build-note.mjs", import.meta.url)), "--repo", repo, "--pr", String(pr)],
+    { encoding: "utf8", timeout: 60000, stdio: ["ignore", "pipe", "ignore"] },
+  );
+  process.stdout.write(note.stdout || "NOTE failed reason=no-answer\n");
+}
+
 /** @param {() => void} step @param {string} line */
 function contained(step, line) {
   try {
@@ -866,6 +881,8 @@ try {
         `MERGED #${target.pr} head=${target.head} method=${how} risk=${level}`,
       );
       if (cleanup) contained(() => deleteMergedHead(target.repo, target.pr), `BRANCH #${target.pr} failed reason=internal`);
+      const merged = target;
+      contained(() => noteTickets(merged), "NOTE failed reason=internal");
       syncMap();
     } else if (current.mergeQueueEntry) {
       console.log(`ALREADY-QUEUED #${target.pr} head=${target.head}`);

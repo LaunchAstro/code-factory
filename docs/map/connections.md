@@ -22,7 +22,7 @@ package imports, resolved to files and then to the section that owns each file.
 
 - template → nothing
 - skills → watch
-- lanes → watch
+- lanes → repo-map, watch
 - watch → lanes
 - review → checks, lanes
 - checks → watch

@@ -5,7 +5,7 @@ metadata:
   job: build one increment to merged
   form: workflow
   source: local
-  version: 0.7.0
+  version: 0.8.0
 ---
 
 **Build** one increment test-first, review it with Sol and land it. You are Opus 5.5 high; Sol (GPT-6.1-Sol) reviews.
@@ -25,7 +25,7 @@ metadata:
 3. **Build** in readable commits with the project's trailers, each pull request within [Pull request size](../../docs/METHOD.md#pull-request-size). Before every push, get the project's checks, secrets sweep and client-material sweep green ([Build variants](../../docs/METHOD.md#build-variants)), then run every row of [CHECKLIST.md](../../docs/CHECKLIST.md) on your diff. Done when: tests pass; every checklist row has a proof (head, command, result) or exclusion.
 4. **Declare ready.** Push, log `<UTC> <lane> READY <increment> base=<sha7> head=<sha7> variant=<hardened|production|express> (<tests>)`; that range is frozen. Carry on in the same turn after a security review's report, then with independent work; log `HANDOFF` for dependent work only after the piece lands. Done when: READY is logged.
 5. **Review and fix.** Run Sol on the frozen range per [SOL-PROMPT.md](../code-factory/SOL-PROMPT.md). Turn each finding's scenario into its named test, failing on the old head; make the smallest change that passes it and the suite, deleting first. Per round: one push, one reply per finding, one `<UTC> <lane> FIX-PUSHED <increment> head=<sha7> net=<product>/<test>` line (signed: `+120/-30`). Rounds, cap ladder, repeat findings: [Review rounds](../../docs/METHOD.md#review-rounds); Express has one round, then Sol checks only the fixes. Past [Fixes stay small](../../docs/METHOD.md#fixes-stay-small)'s limits, don't push; send the orchestrator a two-line simpler design. Done when: Sol approves the exact head, Review rounds holds the piece, or the simpler design is sent.
-6. **Land.** Write the PR's three lines per `close-out`. Mark it ready only once the PR shows a clean security review and, for a protected part, a green conformance proof: an orchestrator in the brief confirms both; with none, you check and log both. Unconfirmed or unproven: `BLOCKED: <reason>`. [Wait cheaply](../../docs/FLEET.md#roles); a dropped PR's fix reruns step 5. Done when: `gh pr view <pr> --json state` says `MERGED`.
+6. **Land.** Write the PR's three lines per `close-out`, then label its tickets: `node orchestration/ticket-labels.mjs pr --repo <owner/repo> --pr <n>` ([ticket-labels.md](../../orchestration/ticket-labels.md)). Mark it ready only once the PR shows a clean security review and, for a protected part, a green conformance proof: an orchestrator in the brief confirms both; with none, you check and log both. Unconfirmed or unproven: `BLOCKED: <reason>`. [Wait cheaply](../../docs/FLEET.md#roles); a dropped PR's fix reruns step 5. Done when: `gh pr view <pr> --json state` says `MERGED`.
 7. **Close out** when merged, held or at a ceiling (a ceiling adds a handoff note). Done when: the `close-out` record exists.
 
 ## Output

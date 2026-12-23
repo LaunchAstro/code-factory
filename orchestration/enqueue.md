@@ -201,6 +201,13 @@ failed` for each. No such job prints `SYNC skipped reason=no-map`; no
 `WORK_MAP_SYNC=0` turns it off. Nothing here changes the merge's exit code.
 Cases: `tests/enqueue-sync-cases.mjs`, with a fake `launchctl`.
 
+## Each ticket gets a build note
+
+After `MERGED` it runs [`build-note.mjs`](ticket-labels.md#the-build-note)
+for the pull request and prints its `NOTE` lines: one comment on each ticket
+the pull request closes or advances. `BUILD_NOTE=0` turns it off. Nothing here
+changes the merge's exit code. Cases: `tests/enqueue-note-cases.mjs`.
+
 ## Merged head branches are deleted automatically
 
 Merged work leaves no branches behind ([#14](https://github.com/LaunchAstro/code-factory/issues/14), owner, 29 October 2026).

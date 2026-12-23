@@ -19,6 +19,11 @@ updates do not need their own pull requests.
 Every spec and ticket body, and every pull request description, carries a
 `Section: <id>` line naming the work map section it belongs to (the IDs in
 the project's work map), or `Section: outside` for work on
-no map. A ticket without one inherits its parent's. The route from idea to
+no map. A ticket without one inherits its parent's. A ticket body also
+carries `Type: feature`, `Type: bug` or `Type: other`, and a rated bug
+`Severity: major` or `Severity: minor`. Create tickets with Code Factory's
+`orchestration/ticket-labels.mjs create`, not `gh issue create`: it puts those
+facts on as labels, from the ticket's text and this repository's section map.
+Never guess one it prints as `MISSING`. The route from idea to
 merged is Code Factory's: `wayfinder`, `to-spec`, `to-tickets`, then the
 build.

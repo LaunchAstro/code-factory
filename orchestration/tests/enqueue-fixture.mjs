@@ -260,6 +260,8 @@ else if (args[1] === 'read') {
     // The setting check and the merged head branch's delete are off unless a
     // case turns them on.
     BRANCH_CLEANUP: "0",
+    // The build note after a merge is off unless a case turns it on.
+    BUILD_NOTE: "0",
     LAUNCHCTL_CALLS: launchctlCalls,
     ...extraEnv,
     RENDERS: fileURLToPath(

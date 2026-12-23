@@ -104,6 +104,24 @@ project's roadmap convention defines the plan declarations. Ticket and
 Section declarations are required by the round convention even while older
 readers lack those fields.
 
+## Writing a ticket
+
+Every ticket body also carries `Type: feature`, `Type: bug` or `Type: other`,
+and a bug carries `Severity: major` or `Severity: minor` when it is rated.
+Create it with the kit's tool, which puts the section, type and rating on as
+labels in the same call; `to-tickets`, `close-out` and any other step that
+writes a ticket use it in place of `gh issue create`:
+
+```sh
+node orchestration/ticket-labels.mjs create --repo OWNER/REPO --title "..." --body-file ticket.md --label ready-for-agent
+```
+
+A `MISSING` line names what the ticket doesn't say. Add the line to its body
+and run `ticket-labels.mjs label`; if you don't know the answer, leave it
+missing rather than guess. A security ticket gets the repository's private label (`--label security` or `--label sensitive`) and no
+`Severity:` line. The rules are in
+[ticket-labels.md](../../orchestration/ticket-labels.md).
+
 ## Build evidence and completion
 
 A build ticket names observable acceptance and required evidence. Its PR
