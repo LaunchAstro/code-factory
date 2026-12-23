@@ -11,6 +11,7 @@ reads the same file, so there is one source.
 ```json
 {
   "schema": "repo-map/1",
+  "repositories": ["your-org/product", "your-org/tools"],
   "shared": ["package.json", "**/package.json", "docs/**"],
   "tests": ["tests/**", "**/*.test.*"],
   "sections": [
@@ -24,6 +25,10 @@ reads the same file, so there is one source.
 }
 ```
 
+- `repositories`, optional, lists the public repositories whose tickets the
+  status file may name: this project's own first, then any other its tickets
+  wait on. List public ones only. A ticket anywhere else is counted, never
+  named.
 - `shared` paths belong to no section and are always allowed: lockfiles,
   manifests, root documents.
 - Globs: `**` spans folders, `*` stays inside one, `?` is one character, and
@@ -84,7 +89,8 @@ committed file differs, printing each added (`+`) and removed (`-`) line.
 Writes `docs/map/status.md` (`--out` to change it) from a Work Map Sync's
 data folder: one row per section in map order with its state, its done and
 total ticket counts, its open major and minor bugs by number, and a count of
-its open bugs with no rating.
+its open bugs with no rating. Under the table, "Blocked tickets" lists each
+section's open tickets that wait on another open ticket, and what they wait on.
 
 - A section is `built` when every ticket placed in it is done, `not started`
   when none is, `partial` in between, and `unknown` when the snapshot has no
@@ -95,6 +101,12 @@ its open bugs with no rating.
   carrying one of the private labels (`--private-labels`, default
   `security,sensitive`, read from the cache) is neither listed nor counted,
   so the public file never signals a security issue's severity.
+- Blockers are GitHub's own blocked-by links, read from the cache. A closed
+  blocker is left out; the blocking ticket's own state in the cache wins over
+  the state on the link. A blocked ticket with a private label, or whose
+  labels or links the Sync could not read in full, is listed by number alone.
+  Without `--cache`, or with no `repositories` in the map, this part says it
+  was not read.
 - Only section ids, titles from the map, counts and ticket numbers are
   written: never a ticket title, note or link.
 - A snapshot whose ticket progress is not complete is refused (exit 1) and
