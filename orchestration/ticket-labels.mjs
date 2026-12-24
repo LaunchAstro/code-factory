@@ -8,7 +8,10 @@
 //   label  --repo R --issue N [--issue N]...                 label tickets already written
 //   pr     --repo R --pr N                                   label what a pull request closes or advances
 //   sweep  --repo R [--write]                                list (and label) open tickets missing a label
-import { readFileSync } from 'node:fs';
+//
+// label, pr and sweep take --undo-log FILE (or TICKET_LABELS_UNDO_LOG): each
+// label is appended there, before it is written, with the label that undoes it.
+import { appendFileSync, readFileSync } from 'node:fs';
 import { DEFAULT_MAP, validMap } from './repo-map/map.mjs';
 import { facts, links } from './ticket-labels/facts.mjs';
 import { Failed, flags, gh, labelsOf, number, pages } from './ticket-labels/github.mjs';
@@ -39,18 +42,50 @@ function mapOf(repo) {
   return read;
 }
 
+/** The undo log the flag or the environment names, or null. @param {Record<string, any>} o */
+const undoLog = (o) => o['undo-log'] || process.env.TICKET_LABELS_UNDO_LOG || null;
+
+/**
+ * Appends one line per label to the undo log before the write; a log that
+ * cannot be written stops the run before anything is labelled.
+ * @param {string} file @param {string} key @param {import('./ticket-labels/facts.mjs').Named[]} named
+ */
+function logWrites(file, key, named) {
+  const time = new Date().toISOString();
+  const text = named
+    .map((n) =>
+      JSON.stringify({
+        time,
+        ticket: key,
+        label: n.label,
+        rule: n.rule,
+        line: n.line,
+        undo: { remove: n.label },
+      }),
+    )
+    .join('\n');
+  try {
+    appendFileSync(file, `${text}\n`);
+  } catch (error) {
+    throw new Failed(
+      `cannot append to the undo log: ${/** @type {Error} */ (error).message}; nothing was labelled`,
+    );
+  }
+}
+
 const say = (/** @type {string} */ key, /** @type {{fact: string, why: string}[]} */ missing) => {
   for (const m of missing) console.log(`MISSING ${key} ${m.fact}: ${m.why}`);
 };
 
-/** Labels one issue as read, and reads the labels back. @param {string} repo @param {any} issue @param {{standIn?: string|null, write?: boolean}} [o] */
-function apply(repo, issue, { standIn = null, write = true } = {}) {
+/** Labels one issue as read, and reads the labels back. @param {string} repo @param {any} issue @param {{standIn?: string|null, write?: boolean, log?: string|null}} [o] */
+function apply(repo, issue, { standIn = null, write = true, log = null } = {}) {
   const key = `${repo}#${issue.number}`;
-  const { add, missing } = facts(
+  const { add, missing, named } = facts(
     { title: issue.title, body: issue.body, labels: labelsOf(issue) },
     { ...mapOf(repo), standIn },
   );
   if (add.length && write) {
+    if (log) logWrites(log, key, named);
     const path = `repos/${repo}/issues/${issue.number}`;
     gh([`${path}/labels`, '--method', 'POST'], { labels: add });
     const now = labelsOf(gh([path]));
@@ -104,17 +139,17 @@ function create(args) {
 
 /** @param {string[]} args */
 function label(args) {
-  const o = flags(args, { '--repo': 'value', '--issue': 'list' });
+  const o = flags(args, { '--repo': 'value', '--issue': 'list', '--undo-log': 'value' });
   if (!o.issue) throw new Failed('--issue is needed');
   for (const n of o.issue.map((/** @type {string} */ v) => number(v, '--issue'))) {
     const issue = gh([`repos/${o.repo}/issues/${n}`]);
-    if (apply(o.repo, issue).complete) console.log(`COMPLETE ${o.repo}#${n}`);
+    if (apply(o.repo, issue, { log: undoLog(o) }).complete) console.log(`COMPLETE ${o.repo}#${n}`);
   }
 }
 
 /** @param {string[]} args */
 function pr(args) {
-  const o = flags(args, { '--repo': 'value', '--pr': 'value' });
+  const o = flags(args, { '--repo': 'value', '--pr': 'value', '--undo-log': 'value' });
   const pull = gh([`repos/${o.repo}/pulls/${number(o.pr, '--pr')}`]);
   const { tickets, section } = links(pull.body, o.repo);
   if (!tickets.length) console.log(`NONE ${o.repo}#${o.pr} closes and advances no ticket`);
@@ -122,19 +157,20 @@ function pr(args) {
     const issue = gh([`repos/${t.repo}/issues/${t.n}`]);
     // The pull request's section is one of its own repository's.
     const standIn = t.repo.toLowerCase() === o.repo.toLowerCase() ? section : null;
-    if (apply(t.repo, issue, { standIn }).complete) console.log(`COMPLETE ${t.repo}#${t.n}`);
+    if (apply(t.repo, issue, { standIn, log: undoLog(o) }).complete)
+      console.log(`COMPLETE ${t.repo}#${t.n}`);
   }
 }
 
 /** @param {string[]} args */
 function sweep(args) {
-  const o = flags(args, { '--repo': 'value', '--write': 'flag' });
+  const o = flags(args, { '--repo': 'value', '--write': 'flag', '--undo-log': 'value' });
   const open = pages(`repos/${o.repo}/issues?state=open&per_page=100`).filter(
     (i) => !i.pull_request,
   );
   const count = { complete: 0, labelled: 0, missing: 0 };
   for (const issue of open.toSorted((a, b) => a.number - b.number)) {
-    const r = apply(o.repo, issue, { write: o.write === true });
+    const r = apply(o.repo, issue, { write: o.write === true, log: undoLog(o) });
     count.complete += Number(r.complete);
     count.labelled += Number(r.labelled);
     count.missing += Number(r.missing);

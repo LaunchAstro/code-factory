@@ -39,6 +39,7 @@ if (rest.startsWith('issues?')) out([Object.entries(r.issues).filter(([, i]) => 
 if ((m = /^issues\\/(\\d+)$/.exec(rest))) r.issues[m[1]] ? out(issue(m[1], r.issues[m[1]])) : fail(404);
 if ((m = /^issues\\/(\\d+)\\/labels$/.exec(rest)) && verb === 'POST') {
   const i = r.issues[m[1]] ?? fail(404);
+  if (state.failLabelWrites) fail(502);
   if (!state.dropLabels) i.labels = [...new Set([...(i.labels ?? []), ...input.labels])];
   out((i.labels ?? []).map((name) => ({ name })));
 }
@@ -67,14 +68,22 @@ export const map = {
   ],
 };
 
-/** @param {any} t @param {{issues?: any, pulls?: any, repos?: any, dropLabels?: boolean}} [world] */
-export function world(t, { issues = {}, pulls = {}, repos = {}, dropLabels = false } = {}) {
+/** @param {any} t @param {{issues?: any, pulls?: any, repos?: any, dropLabels?: boolean, failLabelWrites?: boolean}} [world] */
+export function world(
+  t,
+  { issues = {}, pulls = {}, repos = {}, dropLabels = false, failLabelWrites = false } = {},
+) {
   const root = mkdtempSync(join(tmpdir(), 'cf-35-ticket-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = join(root, 'state.json');
   writeFileSync(
     file,
-    JSON.stringify({ calls: [], dropLabels, repos: { [R]: { map, issues, pulls }, ...repos } }),
+    JSON.stringify({
+      calls: [],
+      dropLabels,
+      failLabelWrites,
+      repos: { [R]: { map, issues, pulls }, ...repos },
+    }),
   );
   writeFileSync(join(root, 'gh'), `#!${process.execPath}\n${GH}`, { mode: 0o755 });
   const state = () => JSON.parse(readFileSync(file, 'utf8'));

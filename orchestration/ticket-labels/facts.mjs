@@ -26,17 +26,24 @@ export const prose = (body) =>
     .replaceAll(/<!--[\s\S]*?(?:-->|$)/gu, '')
     .replaceAll(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|$(?![\s\S]))/gmu, '');
 
-/** The values of a `Name: value` line, bold or backticked or not. @param {string} text @param {string} name */
-function declared(text, name) {
+/**
+ * Each distinct value of a `Name: value` line, bold or backticked or not, with
+ * the first line that states it, trimmed. @param {string} text @param {string} name
+ * @returns {{value: string, line: string}[]}
+ */
+function statements(text, name) {
   const line = new RegExp(`^\\s*(?:[-*] +)?(?:\\*\\*)?${name}:(.*)$`, 'gmu');
-  return [
-    ...new Set(
-      [...text.matchAll(line)].map((m) =>
-        (m[1] ?? '').replaceAll(/[*`\s]/gu, '').replace(/\.$/u, ''),
-      ),
-    ),
-  ];
+  /** @type {Map<string, string>} */
+  const found = new Map();
+  for (const m of text.matchAll(line)) {
+    const value = (m[1] ?? '').replaceAll(/[*`\s]/gu, '').replace(/\.$/u, '');
+    if (!found.has(value)) found.set(value, m[0].trim());
+  }
+  return [...found].map(([value, at]) => ({ value, line: at }));
 }
+
+/** The values of a `Name: value` line. @param {string} text @param {string} name */
+const declared = (text, name) => statements(text, name).map((s) => s.value);
 
 /** Each file path the text names, links left out. @param {string} text */
 const paths = (text) =>
@@ -46,16 +53,22 @@ const paths = (text) =>
       .matchAll(/(?<![\w./@-])(?:[\w.@-]+\/)+[\w.@-]*\w/gu),
   ].map((m) => m[0].replace(/^\.\//u, ''));
 
-/** @typedef {{add: string[], missing: {fact: string, why: string}[]}} Facts */
+/**
+ * `named` says, for each label in `add`, which rule added it and the ticket's
+ * own line (or label, or title) that named it.
+ * @typedef {{rule: 'section'|'type'|'severity', label: string, line: string}} Named
+ * @typedef {{add: string[], missing: {fact: string, why: string}[], named: Named[]}} Facts
+ */
 
-/** @param {string} text @param {any} map @returns {{id?: string, why?: string}} */
+/** @param {string} text @param {any} map @returns {{id?: string, why?: string, line?: string}} */
 function sectionOf(text, map) {
-  const lines = declared(text, 'Section');
+  const lines = statements(text, 'Section');
   if (lines.length > 1) return { why: 'more than one Section line' };
-  const [line] = lines;
-  if (line !== undefined)
-    return line === 'outside' || map.sections.some((/** @type {any} */ s) => s.id === line)
-      ? { id: line }
+  const [first] = lines;
+  if (first !== undefined)
+    return first.value === 'outside' ||
+      map.sections.some((/** @type {any} */ s) => s.id === first.value)
+      ? { id: first.value, line: first.line }
       : { why: 'its Section line names no section of the map' };
   // A hint for whoever adds the line, never a label: on 248 placed Ops Astro
   // tickets the files in the text named the wrong section 4 times in 10.
@@ -67,12 +80,21 @@ function sectionOf(text, map) {
   };
 }
 
-/** @param {string} text @param {string} title @param {readonly string[]} labels @returns {string|null} */
+/**
+ * The type the ticket settles, and what settled it.
+ * @param {string} text @param {string} title @param {readonly string[]} labels
+ * @returns {{type: string, line: string}|null}
+ */
 function typeOf(text, title, labels) {
-  if (labels.some((l) => BUG_LABEL.test(l))) return 'bug';
-  if (labels.some((l) => OTHER_LABEL.test(l)) || OTHER_TITLE.test(title)) return 'other';
-  const [line, second] = declared(text, 'Type');
-  return line !== undefined && second === undefined && TYPES.includes(line) ? line : null;
+  const bug = labels.find((l) => BUG_LABEL.test(l));
+  if (bug) return { type: 'bug', line: `label ${bug}` };
+  const other = labels.find((l) => OTHER_LABEL.test(l));
+  if (other) return { type: 'other', line: `label ${other}` };
+  if (OTHER_TITLE.test(title)) return { type: 'other', line: `title: ${title}` };
+  const [line, second] = statements(text, 'Type');
+  return line !== undefined && second === undefined && TYPES.includes(line.value)
+    ? { type: line.value, line: line.line }
+    : null;
 }
 
 /**
@@ -86,7 +108,15 @@ export function facts(ticket, { map, noMap, standIn = null }) {
   const { title, labels } = ticket;
   const text = `${title}\n${prose(ticket.body)}`;
   /** @type {Facts} */
-  const found = { add: [], missing: [] };
+  const found = { add: [], missing: [], named: [] };
+  const add = (
+    /** @type {Named['rule']} */ rule,
+    /** @type {string} */ label,
+    /** @type {string} */ line,
+  ) => {
+    found.add.push(label);
+    found.named.push({ rule, label, line });
+  };
 
   const known = (/** @type {string} */ id) =>
     id === 'outside' || !map || map.sections.some((/** @type {any} */ s) => s.id === id);
@@ -96,22 +126,23 @@ export function facts(ticket, { map, noMap, standIn = null }) {
     const named = map ? sectionOf(text, map) : { why: noMap ?? 'no section map' };
     const silent = map && !declared(text, 'Section').length;
     const id = named.id ?? (silent && standIn && known(standIn) ? standIn : null);
-    if (id) found.add.push(`${AREA}${id}`);
+    if (id) add('section', `${AREA}${id}`, named.line ?? `pull request Section: ${id}`);
     else found.missing.push({ fact: 'section', why: named.why ?? '' });
   }
 
   const typed = labels.find((l) => /^type:/u.test(l));
-  const type = typed ? typed.slice('type:'.length).trim() : typeOf(text, title, labels);
+  const settled = typed ? null : typeOf(text, title, labels);
+  const type = typed ? typed.slice('type:'.length).trim() : (settled?.type ?? null);
   if (!typed && !labels.some((l) => QUESTION_LABEL.test(l))) {
-    if (type) found.add.push(`type: ${type}`);
+    if (settled) add('type', `type: ${settled.type}`, settled.line);
     else found.missing.push({ fact: 'type', why: `no "Type: ${TYPES.join('|')}" line` });
   }
 
   // A security ticket's rating is never written, and never reported missing.
   if (type === 'bug' && !isPrivate(labels) && !labels.some((l) => /^severity:/u.test(l))) {
-    const [line, second] = declared(text, 'Severity');
-    if (line !== undefined && second === undefined && RATINGS.includes(line))
-      found.add.push(`severity:${line}`);
+    const [line, second] = statements(text, 'Severity');
+    if (line !== undefined && second === undefined && RATINGS.includes(line.value))
+      add('severity', `severity:${line.value}`, line.line);
     else found.missing.push({ fact: 'severity', why: `no "Severity: ${RATINGS.join('|')}" line` });
   }
   return found;
