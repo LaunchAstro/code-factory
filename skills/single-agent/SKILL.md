@@ -5,7 +5,7 @@ metadata:
   job: own one area's work
   form: workflow
   source: local
-  version: 0.6.0
+  version: 0.6.1
 ---
 
 **Own** one area's work to merged; read Code Factory's [SINGLE.md](../../docs/SINGLE.md) first.
@@ -15,7 +15,7 @@ metadata:
 - A lane under an orchestrator's brief: `build-review` owns that.
 
 ## Inputs and authority
-- Needs: the repository, area, job and [variant](../../docs/METHOD.md#build-variants). None named or `express` is Express: SINGLE.md with [production.md](../../docs/variants/production.md)'s changes, then [express.md](../../docs/variants/express.md)'s, a sign-in or money piece running as hardened production and a client data separation piece as production; `slow` or `hardened` is hardened production; `medium` or `fast` too, telling the owner in one line; production is SINGLE.md with production.md's changes; prototype: reply `BLOCKED: prototype uses prototype.md`. A hand-off note carries all four: [HANDOFF.md](HANDOFF.md). Missing: stop and reply `BLOCKED: need <repo|area|job>`. A GitHub 4xx or a step failing twice: stop and reply `BLOCKED: <reason>`.
+- Needs: the repository, area, job and [variant](../../docs/METHOD.md#build-variants). None named, `automatic` or the older `express` is Automatic: SINGLE.md with [production.md](../../docs/variants/production.md)'s changes, then [automatic.md](../../docs/variants/automatic.md)'s, a sign-in or money piece running as hardened production and a client data separation piece as production; `slow` or `hardened` is hardened production; `medium` or `fast` too, telling the owner in one line; production is SINGLE.md with production.md's changes; prototype: reply `BLOCKED: prototype uses prototype.md`. A hand-off note carries all four: [HANDOFF.md](HANDOFF.md). Missing: stop and reply `BLOCKED: need <repo|area|job>`. A GitHub 4xx or a step failing twice: stop and reply `BLOCKED: <reason>`.
 - May: use your worktree and branches, push, open pull requests, run Sol, sub-agents and the merge script, launch your successor. Spend 0: at a billing, extra-usage or upgrade prompt, press nothing and reply `BLOCKED: spend`.
 - Never: merge any other way than the merge script, or post a `Sol verdict` status yourself; on a `WAIT`, fix its gate. Never weaken a finding's test; argue it on the PR. Stop only processes you started, by PID after checking its command, never by name (`pkill -f`, `killall`). Search inside your worktree, never from `/` or `/Volumes`.
 
