@@ -119,6 +119,8 @@
         "orchestration/repo-map/**",
         "orchestration/tests/repo-map*",
         "orchestration/ticket-labels*",
+        "orchestration/status-pr*",
+        "orchestration/tests/status-pr*",
         "orchestration/ticket-labels/**",
         "orchestration/tests/ticket*"
       ]

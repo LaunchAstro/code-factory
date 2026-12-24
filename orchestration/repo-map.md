@@ -116,6 +116,32 @@ section's open tickets that wait on another open ticket, and what they wait on.
   read time is unknown when the snapshot has none. It changes only when a
   Sync does, and lands through an ordinary pull request.
 
+## Publishing the status file
+
+    node orchestration/status-pr.mjs --repo OWNER/NAME --file docs/map/status.md \
+      --path docs/map/status.md --branch map/status --undo-log status-writes.jsonl
+
+Puts a status file `status` just wrote up for review. When it differs from
+the copy on the repository's default branch, it becomes the one commit of
+the standing branch (`--branch`), on top of the default branch, and the one
+pull request from that branch is opened, or its title and body updated.
+When the page is the same as the default branch's copy, nothing is written.
+
+- The default branch is never written, and `--branch` may not name it.
+- More than one open pull request from the standing branch is refused, and
+  nothing is written.
+- Each write (the branch made or reset, the pull request opened or updated)
+  is appended to `--undo-log` before it is made, one JSON line each:
+  `time`, `repo`, `action`, the branch or pull request, and `undo`, what
+  puts it back (`delete_branch`, `reset_branch` with its old commit,
+  `close_pull_request_from`, or `restore_pull_request` with the old title
+  and body). Without `--undo-log` it refuses to write.
+- `--dry-run` reads, prints `WOULD <action>` for each write, and writes
+  nothing.
+- A file with no "GitHub was read on" line is refused.
+- It goes through `gh` as the signed-in user. It is a tool only: nothing in
+  Code Factory runs it on a schedule.
+
 ## In a project
 
 Copy this file, `repo-map.mjs` and the `repo-map/` folder into the project with the Code Factory
