@@ -64,8 +64,10 @@ risky pieces instead.
 **While the Codex reviewer is away** (since 23 December 2026). The review rule
 above stands. Until it is back, pull requests built by Claude merge without
 that review. Each keeps `[to be reviewed by Codex]` in its title and the
-`needs-codex-review` label, and the review is still owed. Everything else a
-promoted piece needs stays.
+`needs-codex-review` label, and the review is still owed. This includes sign-in, money and client data
+pieces. Every other check on them stands, the security read included. Where a
+skill or page asks for Sol's approval of the exact head, a comment on the pull
+request naming this waiver stands in for it until then.
 
 Context runs by METHOD's rule for every variant: lanes compact, they don't
 hand off; directors and orchestrators hand off at 80 percent
