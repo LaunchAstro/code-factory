@@ -111,8 +111,10 @@ section's open tickets that wait on another open ticket, and what they wait on.
   written: never a ticket title, note or link.
 - A snapshot whose ticket progress is not complete is refused (exit 1) and
   the file is left as it was.
-- The file records the snapshot's time; it changes only when a Sync does,
-  and lands through an ordinary pull request.
+- The file opens with the date and time (UTC) the Sync read GitHub, from
+  the snapshot's issue census, and the snapshot's own time; it says the
+  read time is unknown when the snapshot has none. It changes only when a
+  Sync does, and lands through an ordinary pull request.
 
 ## In a project
 

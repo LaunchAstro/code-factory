@@ -271,6 +271,21 @@ test('an incomplete Sync is refused and the file is left alone', (t) => {
   assert.throws(() => readFileSync(join(root, OUT), 'utf8'));
 });
 
+test('the file says when the Sync read GitHub, or that the time is unknown', (t) => {
+  const root = repo(t, {
+    ...snapshot,
+    ticketProgress: { ...snapshot.ticketProgress, at: '2026-12-22T03:20:05.000Z' },
+  });
+  assert.equal(status(root).status, 0);
+  assert.match(
+    readFileSync(join(root, OUT), 'utf8'),
+    /^GitHub was read on 2026-12-22 at 03:20 UTC, for the Work Map Sync of 2026-12-22T03:22:21\.279Z\.$/mu,
+  );
+  const unknown = repo(t);
+  assert.equal(status(unknown).status, 0);
+  assert.match(readFileSync(join(unknown, OUT), 'utf8'), /^GitHub was read at an unknown time,/mu);
+});
+
 test('two runs write identical bytes', (t) => {
   const root = repo(t);
   status(root);
