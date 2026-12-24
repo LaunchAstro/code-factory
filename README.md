@@ -91,7 +91,7 @@ Each build picks one at the start, and it sets how strict the rules are:
 [hardened production](docs/variants/hardened-production.md) (for code a
 defect in could reach the public),
 [production](docs/variants/production.md) (private code for the owner's own
-team, on real data), [express](docs/variants/express.md) (the default: a live
+team, on real data), [automatic](docs/variants/automatic.md) (the default: a live
 app moving faster with light checks, its risky pieces moved up by
 themselves) and [prototype](docs/variants/prototype.md) (throwaway code on
 sample data, no Sol).

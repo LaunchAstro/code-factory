@@ -176,6 +176,12 @@ changes:
   orchestrators hand off at 80 percent, just before automatic compaction
   ([Seats, lanes and stops](METHOD.md#seats-lanes-and-stops)).
 
+## Express is called Automatic
+
+The variant is now [Automatic](variants/automatic.md), and its page says how
+batches are tested and merged by script. Older entries keep the old name, and
+`variant=express` still means this variant.
+
 ## Dropped, and why
 
 Every rule Code Factory dropped, replaced or reversed, so a returning rule can

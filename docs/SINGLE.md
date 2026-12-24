@@ -13,8 +13,8 @@ There is nothing in between.
 Both modes run one of the [build variants](METHOD.md#build-variants). This
 file is hardened production as written. Production is this file with the
 changes in [variants/production.md](variants/production.md), which win where
-the two disagree, and Express is production with the changes in
-[variants/express.md](variants/express.md). A prototype follows
+the two disagree, and Automatic is production with the changes in
+[variants/automatic.md](variants/automatic.md). A prototype follows
 [variants/prototype.md](variants/prototype.md) instead of this file's review
 and merge steps.
 

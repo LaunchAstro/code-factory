@@ -208,7 +208,7 @@ message.
 | --- | --- | --- |
 | **Hardened production** | Code a defect in could reach the public: public, used by clients, more than one tenant, or moving money | This file, unchanged: [hardened-production.md](variants/hardened-production.md) |
 | **Production** | Private production code for the owner or their own team, on their own machines or private network, run on real data and kept | [production.md](variants/production.md) |
-| **Express** | A live app the owner wants moving faster, with light checks: one Sol round, and a piece touching sign-in, money or client data separation moves up by itself | [express.md](variants/express.md) |
+| **Automatic** | A live app the owner wants moving faster, with light checks: one Sol round, and a piece touching sign-in, money or client data separation moves up by itself | [automatic.md](variants/automatic.md) |
 | **Prototype** | Throwaway code on made-up or public sample data, nothing deployed or kept | [prototype.md](variants/prototype.md) |
 
 **Picking one.** At the start of a build, ask in order. The first yes wins.
@@ -221,15 +221,15 @@ message.
    Production.
 3. Otherwise, prototype.
 
-**Express is the default:** a build runs as Express unless the owner names
+**Automatic is the default:** a build runs as Automatic unless the owner names
 another variant, whatever the answer above. Inside it, a piece touching
 sign-in or money runs as hardened production and one touching client data
 separation as production
-([express.md](variants/express.md#promotion-inside-express)).
+([automatic.md](variants/automatic.md#promotion-inside-automatic)).
 
 Unsure between two means the stricter. The variant is the owner's call. The
 agent offers its pick with a one-line reason before the build, and the
-owner's answer is recorded. Nobody picked means Express. A
+owner's answer is recorded. Nobody picked means Automatic. A
 prototype never starts without the owner's yes.
 
 **The same in every variant**, the five checks the owner sees:
@@ -245,11 +245,12 @@ prototype never starts without the owner's yes.
 
 **Other names.** `slow` means hardened production in briefs and boot files.
 READY lines carry `variant=hardened`, `variant=production` or
-`variant=express`. A `speed=slow` means hardened. The `Speed: slow` line in
+`variant=automatic`; an older `variant=express` means the same. A
+`speed=slow` means hardened. The `Speed: slow` line in
 Sol's prompt is fixed text and names no variant, since Sol reviews the same
-way in every variant that has Sol; Express changes only how many rounds. A
+way in every variant that has Sol; Automatic changes only how many rounds. A
 brief that names `medium` or `fast` runs as hardened production and tells the
-owner in one line; neither ever means Express. A piece on `main` does not by
+owner in one line; neither ever means Automatic. A piece on `main` does not by
 itself allow client data in an unfinished capability.
 
 ## Where the full tests run
@@ -414,9 +415,9 @@ and the skills point here.
 - **Every head, in every Sol variant.** In hardened production and
   production, Sol approves every head before it merges: product code, tests,
   styling, wording and docs alike, as both variant pages say and the loop
-  above requires. Express has one round, then Sol re-checks only the fixes
+  above requires. Automatic has one round, then Sol re-checks only the fixes
   (the fix check), and runs the full loop only on a promoted piece
-  ([express.md](variants/express.md#what-changes)). Its effort follows the pull request's risk rank
+  ([automatic.md](variants/automatic.md#what-changes)). Its effort follows the pull request's risk rank
   ([SOL-EFFORT.md](SOL-EFFORT.md#high-risk)), which goes by what the change
   does, not its file type. A prototype has no Sol
   ([prototype.md](variants/prototype.md)).
@@ -557,8 +558,8 @@ about an hour of the owner's time.
   Refuse paid extra usage. New work goes on the seat with the most room
   (`seat-gauge`, a skill that reads each seat's remaining usage).
 - **Fill to the cap.** Up to 10 working lanes per seat while work exists
-  (Express: four or five working lanes in all, sized to the build machine's
-  load, [express.md](variants/express.md#what-changes)). Count working lanes, never open panes. No variant caps open, ready or
+  (Automatic: four or five working lanes in all, sized to the build machine's
+  load, [automatic.md](variants/automatic.md#what-changes)). Count working lanes, never open panes. No variant caps open, ready or
   approved pull requests. Sol takes fixes and the oldest pieces first, and
   ready pieces wait in that order while Sol runs at its account or machine
   limit. The caps that stay are capacity: seats, machines, Sol's account and
