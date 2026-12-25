@@ -60,6 +60,29 @@ node orchestration/ticket-labels.mjs sweep  --repo OWNER/REPO [--write]
   only missing a fact exit 0. Running it again carries on where it stopped.
   It ends `SWEEP <repo> open=.. complete=.. labelled=.. missing=..`.
 
+## The undo log
+
+`label`, `pr` and `sweep --write` take `--undo-log FILE`, or read the file
+from `TICKET_LABELS_UNDO_LOG`; the flag wins. Each label is appended to the
+file, one JSON line each, before it is written, so a write that fails or is
+cut short is still on record:
+
+```text
+{"time":"2026-12-24T03:00:00.000Z","ticket":"OWNER/REPO#12","label":"area: chat","rule":"section","line":"Section: chat","undo":{"remove":"area: chat"}}
+```
+
+- `rule` is `section`, `type` or `severity`. `line` is what named the label:
+  the ticket's own line, `label <name>` or `title: <title>` for a type the
+  labels or title settle, or `pull request Section: <id>` when `pr` stands
+  its section in.
+- A security ticket's rating is never written, so it is never logged.
+- A log that cannot be appended to stops the run (exit 2) before any label
+  is written.
+- To undo a line, remove its label:
+  `gh api -X DELETE "repos/OWNER/REPO/issues/12/labels/<label, URL-encoded>"`.
+- With neither the flag nor the variable, nothing is logged and the tool
+  behaves as before. `sweep` without `--write` writes and logs nothing.
+
 ## The build note
 
 ```sh
@@ -85,4 +108,5 @@ merge's result.
 ## Cases
 
 `node --test orchestration/tests/ticket-labels-cases.mjs`,
-`build-note-cases.mjs` and `enqueue-note-cases.mjs`, with a fake `gh`.
+`ticket-labels-undo-cases.mjs`, `build-note-cases.mjs` and
+`enqueue-note-cases.mjs`, with a fake `gh`.
