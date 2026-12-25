@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // status-pr puts a status file `repo-map status` just wrote on a standing
-// branch, one commit on top of the default branch, with one pull request, only
-// when it differs from the default branch's copy. It never writes the default
-// branch, never opens a second pull request, logs each write with its undo
+// branch, in a commit GitHub signs, with one pull request, only when it
+// differs from the default branch's copy. It never writes the default branch,
+// never forces a branch, never opens a second pull request, logs each write with its undo
 // before making it, and writes nothing in a dry run. A fake `gh` stands in for
 // GitHub; nothing reaches the network.
 import assert from 'node:assert/strict';
@@ -30,12 +30,25 @@ save();
 const fail = (code) => { process.stderr.write('gh: HTTP ' + code); process.exit(1); };
 const out = (v) => { save(); process.stdout.write(JSON.stringify(v)); process.exit(0); };
 if (args[0] !== 'api') process.exit(90);
+const newSha = () => (state.next++).toString(16).padStart(40, '0');
+if (args[1] === 'graphql') {
+  if (state.failWrites) fail(502);
+  const { branch, expectedHeadOid, message, fileChanges } = input.variables.input;
+  if (branch.repositoryNameWithOwner !== '${R}') fail(404);
+  if (state.refs[branch.branchName] !== expectedHeadOid) fail(422);
+  const sha = newSha();
+  const files = { ...state.trees[state.commits[expectedHeadOid].tree] };
+  for (const f of fileChanges.additions) files[f.path] = Buffer.from(f.contents, 'base64').toString('utf8');
+  state.trees[sha] = files;
+  state.commits[sha] = { tree: sha, parents: [expectedHeadOid], message: message.headline + '\\n\\n' + message.body };
+  state.refs[branch.branchName] = sha;
+  out({ data: { createCommitOnBranch: { commit: { oid: sha, signature: state.unsigned ? null : { isValid: true } } } } });
+}
 const prefix = 'repos/${R}';
 if (!args[1].startsWith(prefix)) fail(404);
 const rest = args[1].slice(prefix.length);
 const url = new URL('https://x' + rest);
 const path = decodeURIComponent(url.pathname);
-const newSha = () => (state.next++).toString(16).padStart(40, '0');
 let m;
 if (state.failWrites && verb !== 'GET') fail(502);
 if (path === '' || path === '/') out({ default_branch: 'main' });
@@ -96,7 +109,7 @@ const READ = 'GitHub was read on 2026-12-22 at 03:20 UTC, for the Work Map Sync 
 const page = (n) => `# Status\n\n${READ}\n\n| a | ${n} |\n`;
 const MAIN = '1'.repeat(40);
 
-function world(t, { onMain = page(1), pulls = [], failWrites = false } = {}) {
+function world(t, { onMain = page(1), pulls = [], failWrites = false, unsigned = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'cf-status-pr-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = join(root, 'state.json');
@@ -107,6 +120,7 @@ function world(t, { onMain = page(1), pulls = [], failWrites = false } = {}) {
       next: 0x100,
       calls: [],
       failWrites,
+      unsigned,
       trees: { t0: files },
       commits: { [MAIN]: { tree: 't0', parents: [], message: 'main' } },
       refs: { main: MAIN },
@@ -156,7 +170,7 @@ test('a page the same as the default branch copy writes nothing and logs nothing
   assert.equal(existsSync(w.log), false);
 });
 
-test('a changed page goes on the standing branch, one commit on main, with one pull request', (t) => {
+test('a changed page goes on the standing branch, a commit on main, with one pull request', (t) => {
   const w = world(t);
   const r = w.run(page(2), '--undo-log', w.log);
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -196,7 +210,7 @@ test('every write is logged with its undo before it is made', (t) => {
   );
 });
 
-test('a second Sync resets the branch to one new commit on main and updates the one pull request', (t) => {
+test('a second Sync adds a commit to the branch, forces nothing, and updates the one pull request', (t) => {
   const w = world(t);
   w.run(page(2), '--undo-log', w.log);
   const first = w.state().refs[BRANCH];
@@ -205,7 +219,8 @@ test('a second Sync resets the branch to one new commit on main and updates the 
   const s = w.state();
   assert.equal(s.pulls.length, 1, 'never a second pull request');
   assert.equal(branch(w).file, page(3));
-  assert.deepEqual(branch(w).head.parents, [MAIN]);
+  assert.deepEqual(branch(w).head.parents, [first]);
+  assert.ok(!w.writes().some((c) => c.input?.force), 'no branch is forced');
   assert.equal(s.refs.main, MAIN);
   assert.match(r.stdout, /^UPDATED https:\/\/github\.com\/\S+\/pull\/100$/mu);
   const [, , update, pr] = entries(w.log);
@@ -217,6 +232,29 @@ test('a second Sync resets the branch to one new commit on main and updates the 
   const again = w.run(page(3), '--undo-log', w.log);
   assert.equal(again.status, 0);
   assert.equal(w.writes().length, before);
+});
+
+test('GitHub makes and signs the commit, with a conventional title and the trailers given', (t) => {
+  const w = world(t);
+  const trailers = ['--trailer', 'Assisted-by: LLM', '--trailer', 'Agent-tool: status-pr'];
+  const r = w.run(page(2), '--undo-log', w.log, ...trailers);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(
+    branch(w).head.message,
+    `docs(map): refresh the status page from a Work Map Sync\n\n${READ}\n\nAssisted-by: LLM\nAgent-tool: status-pr`,
+  );
+  assert.ok(!w.writes().some((c) => c.path.endsWith('/git/commits')), 'no unsigned commit is made');
+  const bad = world(t);
+  assert.equal(bad.run(page(2), '--undo-log', bad.log, '--trailer', 'no key').status, 2);
+  assert.deepEqual(bad.writes(), []);
+});
+
+test('a commit GitHub did not sign stops the run before a pull request is opened', (t) => {
+  const w = world(t, { unsigned: true });
+  const r = w.run(page(2), '--undo-log', w.log);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /did not sign/u);
+  assert.equal(w.state().pulls.length, 0);
 });
 
 test('a dry run reads and says what it would do, and writes nothing', (t) => {

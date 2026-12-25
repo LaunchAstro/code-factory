@@ -122,15 +122,22 @@ section's open tickets that wait on another open ticket, and what they wait on.
       --path docs/map/status.md --branch map/status --undo-log status-writes.jsonl
 
 Puts a status file `status` just wrote up for review. When it differs from
-the copy on the repository's default branch, it becomes the one commit of
-the standing branch (`--branch`), on top of the default branch, and the one
+the copy on the repository's default branch, it is committed to the standing
+branch (`--branch`), made from the default branch the first time, and the one
 pull request from that branch is opened, or its title and body updated.
 When the page is the same as the default branch's copy, nothing is written.
 
-- The default branch is never written, and `--branch` may not name it.
+- The default branch is never written, and `--branch` may not name it. No
+  branch is ever forced.
+- GitHub makes the commit as the signed-in user and signs it, so it passes a
+  rule that asks for signed commits. If GitHub returns it unsigned, the run
+  stops. `--trailer "Key: value"`, once for each, ends the commit message with
+  the trailers a repository's own commit rules ask for.
+- The page names the time of its Sync, so each complete Sync changes it and
+  adds a commit, and the repository's pull request checks run again.
 - More than one open pull request from the standing branch is refused, and
   nothing is written.
-- Each write (the branch made or reset, the pull request opened or updated)
+- Each write (the branch made or committed to, the pull request opened or updated)
   is appended to `--undo-log` before it is made, one JSON line each:
   `time`, `repo`, `action`, the branch or pull request, and `undo`, what
   puts it back (`delete_branch`, `reset_branch` with its old commit,
