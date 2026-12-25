@@ -265,7 +265,8 @@ whole suite is not run for a merge.
 
 - before every launch, on the exact version that goes live. Nothing goes live
   until that result has been read;
-- once a night, on `main`.
+- once a night, on `main`
+  ([what that run covers today](variants/automatic.md#not-there-yet)).
 
 **Sign-in, money and client data** follow the same rule with the widest list:
 everything that stands on the change, however far. Their security read stays.

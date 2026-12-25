@@ -35,7 +35,9 @@ risky pieces instead.
    its own tests, types, lint and the secrets sweep, locally. Before a merge
    come the fast gate and the tests connected to the change, on the exact
    combined version. The whole suite runs before every launch and once a
-   night, not at each merge. The rule, its widest list and its one exception:
+   night, not at each merge
+   ([what the nightly run covers today](#not-there-yet)). The rule, its widest
+   list and its one exception:
    [Checks follow the change](../METHOD.md#checks-follow-the-change).
 3. **Four or five working lanes at a time**, in all, not
    [10 per seat](../METHOD.md#seats-lanes-and-stops), and fewer while the
@@ -78,39 +80,68 @@ hand off; directors and orchestrators hand off at 80 percent
 
 ## The autopilot
 
-A script tests and merges in batches, and a fresh agent is asked only about a
-new red. The script holds the rules and the agent judges. Neither builds,
-reviews or deploys. The script is not part of this repository; this is what
-the two do.
+A script plans a batch, lists its tests, judges the results against `main` and
+merges. The build machine's own runner runs the tests, and an agent is asked
+only about a new red. The script holds the rules and the agent judges. Neither
+builds, reviews or deploys. The script is not part of this repository; this is
+what it does as of 26 December 2026.
 
-1. **Plan.** The orchestrator names up to five ready pull requests: fast gate
-   and DCO green, no hold label. The script joins them on `main` and works out
-   the connected tests. If it can't, it runs the whole suite and writes the
-   reason.
-2. **Test.** The script runs that list on the joined version, inside the
-   machine's limits. What has already passed on exactly this version is not
-   run again.
-3. **Judge the reds.** A red that `main` shows too, case by case and word for
-   word, needs nobody. For any other red the script starts a fresh agent with
-   one page. It answers in one line, real, known or load, and ends. Known
-   means it fails on `main` too. Load means it passes alone. Either ruling
-   needs its proof in one line. A real red takes its pull request out, and
-   what is left is a new version with its own list.
-4. **Merge.** Once every listed check has ended and no red is left without a
-   ruling, the script merges by itself, and only the exact version it tested.
-   It refuses if a check is missing or still running, or if a head or `main`
-   has moved.
-5. **Record.** The script logs by name every test it did not run. After each
-   batch the owner gets four numbers: hours taken, fixes merged, wrong things
-   that got through, and tokens spent.
+1. **Plan.** The orchestrator names the ready pull requests, each at its exact
+   head: five at most, unless the owner allows a bigger batch. The script joins
+   them on `main`. It refuses one that is held, moved, unsigned or in conflict,
+   and a database migration whose number is out of order.
+2. **List.** The script works out the connected tests on the joined version. An
+   ordinary change is followed two steps from what it touches; a sign-in, money
+   or client data change is followed all the way. If the connections can't be
+   worked out, the list is the whole suite, with the reason written down.
+3. **Test.** The script writes the jobs and the machine's runner runs them,
+   inside the machine's limits, with types, lint and the repository's other
+   checks on the joined version. What has already passed on exactly this
+   version is not run again.
+4. **Judge the reds.** A red that `main` shows too, case by case and word for
+   word, needs nobody. Any other red waits for a one-line ruling from the
+   agent, and the script checks the ruling's proof:
+   - **Known:** the same cases fail on `main` with the same text.
+   - **Load:** the test ran out of time and is green alone on this version,
+     three times in a row, or five for a sensitive piece. A wrong value needs
+     more proof than that, and an error outside every test is never load.
+   - **Real:** the pull request comes out. What is left is a new batch with its
+     own list.
+
+   A test skipped here but not on `main` also needs a ruling, with the reason.
+5. **Merge.** The orchestrator's start line names the batch and the exact list.
+   Once every listed check has ended and no red is left without a ruling, the
+   script merges by itself, and only the version that was tested. Before the
+   batch and again before each pull request, it refuses if a check is missing,
+   if a head or `main` has moved, if the fast gate or DCO is not green, or while
+   a launch is under way.
+6. **Record.** The script logs by name every test it did not run. For each batch
+   it gives four numbers: hours taken, fixes merged, wrong things that got
+   through, and tokens spent.
 
 The agent may stop a batch or take a pull request out. It can never skip a
-check or merge past the script.
+check or merge past the script. Only the director can let one batch merge
+without one listed test. The script refuses that if the batch changes anything
+the test depends on, and names the test in the record.
 
-Someone starts it with one command and stops it with another; a stop lets the
-running batch finish. Starting lanes, asking for reviews, turning test results
-into tickets and taking a bad merge back are still done by people
-(24 December 2026).
+A stop is a line in the event log. The script reads it before each merge, so
+nothing more goes in; tests already running are left to end. If a merge stops
+half way, `main` holds a version no test has run on. The script says so, and
+the tests connected to what went in run on it before anything else merges.
+
+### Not there yet
+
+As of 26 December 2026:
+
+- **The nightly run is not the whole suite.** It covers the longest database
+  suites and a scan of the repository's history, only while the build machine
+  is free, and it puts off what it can't start in time. Until it covers
+  everything, a test left out of a merge is sure to run only in the whole suite
+  before the next launch.
+- **The script starts nothing by itself.** The orchestrator starts each step,
+  the runner and the agent for a red.
+- **Still done by people or their agents:** starting lanes, asking for reviews,
+  turning test results into tickets and taking a bad merge back.
 
 ## Promotion inside Automatic
 
