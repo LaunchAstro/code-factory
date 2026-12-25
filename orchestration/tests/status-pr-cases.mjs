@@ -44,6 +44,7 @@ if (args[1] === 'graphql') {
   state.refs[branch.branchName] = sha;
   out({ data: { createCommitOnBranch: { commit: { oid: sha, signature: state.unsigned ? null : { isValid: true } } } } });
 }
+if (args[1] === 'user') out({ login: 'status-job' });
 const prefix = 'repos/${R}';
 if (!args[1].startsWith(prefix)) fail(404);
 const rest = args[1].slice(prefix.length);
@@ -255,6 +256,15 @@ test('a commit GitHub did not sign stops the run before a pull request is opened
   assert.equal(r.status, 2);
   assert.match(r.stderr, /did not sign/u);
   assert.equal(w.state().pulls.length, 0);
+});
+
+test('with --as it writes only as that account, since the commit takes the author from it', (t) => {
+  const w = world(t);
+  const r = w.run(page(2), '--undo-log', w.log, '--as', 'someone-else');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /signed in as status-job, not someone-else/u);
+  assert.deepEqual(w.writes(), []);
+  assert.equal(w.run(page(2), '--undo-log', w.log, '--as', 'status-job').status, 0);
 });
 
 test('a dry run reads and says what it would do, and writes nothing', (t) => {

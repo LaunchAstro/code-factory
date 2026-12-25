@@ -133,6 +133,10 @@ When the page is the same as the default branch's copy, nothing is written.
   rule that asks for signed commits. If GitHub returns it unsigned, the run
   stops. `--trailer "Key: value"`, once for each, ends the commit message with
   the trailers a repository's own commit rules ask for.
+- `--as LOGIN` refuses to run when `gh` is signed in as anyone else. The commit's
+  author is that account, so a repository can tell the job's commits by it.
+  Ops Astro asks for no agent trailers on a signed commit by its status job's
+  account that changes the status page and nothing else.
 - The page names the time of its Sync, so each complete Sync changes it and
   adds a commit, and the repository's pull request checks run again.
 - More than one open pull request from the standing branch is refused, and

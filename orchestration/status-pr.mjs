@@ -11,7 +11,8 @@
 // writes nothing.
 //
 //   status-pr --repo OWNER/NAME --file status.md --path docs/map/status.md \
-//             --branch map/status [--trailer "Key: value"]... (--undo-log FILE | --dry-run)
+//             --branch map/status [--as LOGIN] [--trailer "Key: value"]... \
+//             (--undo-log FILE | --dry-run)
 //
 // It is a tool only: nothing here runs it on a schedule.
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -82,6 +83,7 @@ function main(/** @type {string[]} */ args) {
     '--file': 'value',
     '--path': 'value',
     '--branch': 'value',
+    '--as': 'value',
     '--trailer': 'list',
     '--undo-log': 'value',
     '--dry-run': 'flag',
@@ -103,6 +105,10 @@ function main(/** @type {string[]} */ args) {
     );
   const { repo, path, branch } = o;
 
+  if (o.as) {
+    const login = String(gh(['user']).login);
+    if (login !== o.as) throw new Failed(`gh is signed in as ${login}, not ${o.as}`);
+  }
   const main = String(gh([`repos/${repo}`]).default_branch);
   if (branch === main) throw new Failed('the standing branch cannot be the default branch');
   const base = String(gh([`repos/${repo}/git/ref/heads/${main}`]).object.sha);
