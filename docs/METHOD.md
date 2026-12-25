@@ -320,7 +320,8 @@ one, [production](variants/production.md) and
   most of it. Investigate a failure that shows only in parallel and fix its
   cause. Never skip the test.
 - **Queue hygiene.** A push to `main` runs nothing again when the merge group
-  already tested the same tree. The whole suite runs nightly on `main`. A new
+  already tested the same tree. The whole suite is due nightly on `main`
+  ([what that run covers today](variants/automatic.md#not-there-yet)). A new
   red there stops the line. Only a pull request next in line for review or
   the queue keeps its light-check run. Queue width = measured runner slots /
   jobs per group.
