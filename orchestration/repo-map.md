@@ -111,8 +111,57 @@ section's open tickets that wait on another open ticket, and what they wait on.
   written: never a ticket title, note or link.
 - A snapshot whose ticket progress is not complete is refused (exit 1) and
   the file is left as it was.
-- The file records the snapshot's time; it changes only when a Sync does,
-  and lands through an ordinary pull request.
+- The file opens with the date and time (UTC) the Sync read GitHub, from
+  the snapshot's issue census, and the snapshot's own time; it says the
+  read time is unknown when the snapshot has none. It changes only when a
+  Sync does, and lands through an ordinary pull request.
+
+## Publishing the status file
+
+    node orchestration/status-pr.mjs --repo OWNER/NAME --file docs/map/status.md \
+      --path docs/map/status.md --branch map/status --as LOGIN --undo-log status-writes.jsonl
+
+Puts a status file `status` just wrote up for review. When it differs from
+the copy on the repository's default branch, it is committed to the standing
+branch (`--branch`), made from the default branch the first time, and the one
+pull request from that branch is opened, or its title and body updated.
+When the page is the same as the default branch's copy, nothing is written.
+
+- The default branch is never written, and `--branch` may not name it. No
+  branch is ever forced.
+- GitHub makes the commit as the signed-in user and signs it, so it passes a
+  rule that asks for signed commits. If GitHub returns it unsigned, the run
+  stops. `--trailer "Key: value"`, once for each, ends the commit message with
+  the trailers a repository's own commit rules ask for.
+- `--as LOGIN` is needed to write, and refuses to run when `gh` is signed in as
+  anyone else. The commit's author is that account, so a repository can tell
+  the job's commits by it.
+- `--sign-off` ends the commit with that account's own `Signed-off-by` line.
+  If GitHub gives the commit another author address, the run stops. No other
+  sign-off can be given.
+- A standing branch is refused unless every commit it has beyond the default
+  branch is one of this tool's, by that account and verified by GitHub, and the
+  page is the only file they change. So is an open pull request someone else
+  opened. Nothing is written in either case.
+- When a person has changed the pull request's title or text, both are left as
+  they are, and the page is still committed.
+- A page read from GitHub earlier than the copy already there is refused.
+- The page names the time of its Sync, so each complete Sync changes it and
+  adds a commit, and the repository's pull request checks run again.
+- More than one open pull request from the standing branch is refused, and
+  nothing is written.
+- Each write (the branch made or committed to, the pull request opened or updated)
+  is appended to `--undo-log` before it is made, one JSON line each:
+  `time`, `repo`, `action`, the branch or pull request, and `undo`, what
+  puts it back (`delete_branch`, `reset_branch` with its old commit,
+  `close_pull_request_from`, or `restore_pull_request` with the old title
+  and body). Without `--undo-log` it refuses to write.
+- `--dry-run` reads, prints `WOULD <action>` for each write, and writes
+  nothing.
+- A file without the exact "GitHub was read on" line that `status` writes is
+  refused.
+- It goes through `gh` as the signed-in user. It is a tool only: nothing in
+  Code Factory runs it on a schedule.
 
 ## In a project
 

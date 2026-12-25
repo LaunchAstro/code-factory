@@ -123,6 +123,15 @@ function blockedPart(map, snapshot, cache, repositories, privateLabels) {
   ];
 }
 
+/** When the Sync read GitHub (its issue census), in UTC, and which Sync it was. */
+function readLine(snapshot) {
+  const at = Date.parse(snapshot.ticketProgress.at ?? '');
+  const sync = `the Work Map Sync of ${snapshot.generatedAt ?? 'an unknown time'}`;
+  if (Number.isNaN(at)) return `GitHub was read at an unknown time, for ${sync}.`;
+  const iso = new Date(at).toISOString();
+  return `GitHub was read on ${iso.slice(0, 10)} at ${iso.slice(11, 16)} UTC, for ${sync}.`;
+}
+
 /** The status file's text; throws when the snapshot is not from a complete Sync. */
 export function statusText(map, snapshotFile, cacheFile, privateLabels) {
   const snapshot = readJson(snapshotFile, 'snapshot');
@@ -140,11 +149,12 @@ export function statusText(map, snapshotFile, cacheFile, privateLabels) {
     '',
     '# Status',
     '',
-    `From the Work Map Sync of ${snapshot.generatedAt ?? 'an unknown time'}. A section is built when`,
-    'every ticket placed in it is done, not started when none is, and partial in between. Open',
-    'bugs rated major or minor are listed by ticket number, and open bugs with no rating are',
-    'counted; security tickets are left out. This is ticket progress, not proof that a part is',
-    'deployed or switched on.',
+    readLine(snapshot),
+    '',
+    'A section is built when every ticket placed in it is done, not started when none is, and',
+    'partial in between. Open bugs rated major or minor are listed by ticket number, and open bugs',
+    'with no rating are counted; security tickets are left out. This is ticket progress, not proof',
+    'that a part is deployed or switched on.',
     '',
     '| Section | Title | State | Tickets done | Open major bugs | Open minor bugs | Open unrated bugs |',
     '| ------- | ----- | ----- | ------------ | --------------- | --------------- | ----------------- |',
