@@ -179,8 +179,9 @@ Merged code can still need a separate switch-on step.
    check of what changed, and Sol re-runs the proofs that change touches.
    That covers a product-line change, a resolved conflict, a merge of `main`
    whose conflicts are only test lists, counts or migration numbers, and an
-   empty commit. A carry is never a build proof. The full run on the exact
-   combined head still runs.
+   empty commit. A carry is never a build proof.
+   [The connected tests](#checks-follow-the-change) still run on the exact
+   combined head.
 7. **Capability review before the switch turns on.** Sol reads the whole
    capability (its landed pieces, changed dependencies and end-to-end proofs)
    for [the five classes](#what-review-always-covers), naming the scope read
@@ -253,6 +254,34 @@ brief that names `medium` or `fast` runs as hardened production and tells the
 owner in one line; neither ever means Automatic. A piece on `main` does not by
 itself allow client data in an unfinished capability.
 
+## Checks follow the change
+
+**Before a merge** run the fast gate and the tests connected to the change, on
+the exact combined version. Connected means three things: what the change
+touches, what imports it, and what stands on it, a test's set-up included. The
+whole suite is not run for a merge.
+
+**The whole suite runs** at two times:
+
+- before every launch, on the exact version that goes live. Nothing goes live
+  until that result has been read;
+- once a night, on `main`.
+
+**Sign-in, money and client data** follow the same rule with the widest list:
+everything that stands on the change, however far. Their security read stays.
+
+**The one exception.** The connections of some changes can't be worked out:
+test tools, the build, shared settings. Those get the whole suite before the
+merge, with the reason written down. A merge that asks for the whole suite
+without that reason is refused.
+
+**What was not run is logged by name** at every merge. No test is dropped,
+turned off or loosened by this rule.
+
+This rule replaces the full run per merge wherever another page still asks for
+one, [production](variants/production.md) and
+[hardened production](variants/hardened-production.md) included.
+
 ## Where the full tests run
 
 - **Where.** A public repo runs CI on GitHub's hosted runners, never on a
@@ -262,12 +291,12 @@ itself allow client data in an unfinished capability.
   private repos only, in an ephemeral unprivileged container with no host
   mounts, fork workflows off, one job at a time.
 - **What.** A pull request runs the light checks: the fast checks and the
-  tests its change touches (unknown scope runs everything). Every required
-  check name still reports, so the queue accepts it. The merge queue runs the
-  full set on the exact combined head. A result from another head never
-  counts. Slow optional jobs run nightly, never on the merge path. No test,
-  suite or assertion is dropped to go faster. A CI change proves the same
-  named-suite count and test totals before and after.
+  tests its change touches. The merge runs
+  [the connected tests](#checks-follow-the-change) on the exact combined head.
+  Every required check name still reports, so the queue accepts it. A result
+  from another head never counts. Slow optional jobs run nightly, never on the
+  merge path. No test, suite or assertion is dropped to go faster. A CI change
+  proves the same named-suite count and test totals before and after.
 - **Locally,** a lane runs only touched files' tests, types, lint and the
   secrets sweep, without asking anyone first. A local full run goes through
   the machine-wide check queue. Shared database tests take an exclusive lease.
@@ -289,8 +318,8 @@ itself allow client data in an unfinished capability.
   times before adding machines or rules, since a few slow files are often
   most of it. Investigate a failure that shows only in parallel and fix its
   cause. Never skip the test.
-- **Queue hygiene.** A push to `main` skips the full set when the merge group
-  already tested the same tree, except the one run once the queue empties. A
+- **Queue hygiene.** A push to `main` runs nothing again when the merge group
+  already tested the same tree. The whole suite runs nightly on `main`. A new
   red there stops the line. Only a pull request next in line for review or
   the queue keeps its light-check run. Queue width = measured runner slots /
   jobs per group.
@@ -300,9 +329,9 @@ What each check guards, costs and catches: [CI-CHECKS.md](CI-CHECKS.md).
 ## The merge pipeline
 
 - **Pre-check first.** No pull request enters the queue without a green
-  pre-check on its exact head. The pre-check runs the queue's full check set
-  on our own machine, on the head merged onto latest `main`, and posts the
-  result as a commit status. No fallback. Entries already queued are
+  pre-check on its exact head. The pre-check runs the fast gate and
+  [the connected tests](#checks-follow-the-change) on our own machine, on the
+  head merged onto latest `main`, and posts the result as a commit status. No fallback. Entries already queued are
   pre-checked too. A red is dequeued before it reaches the front.
 - **Critical path alone, the rest in threes.** A piece on the deadline's
   critical path (the round's top tier) pre-checks alone, in parallel, as soon

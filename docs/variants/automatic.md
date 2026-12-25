@@ -31,11 +31,12 @@ risky pieces instead.
    [the ladder at the cap](../METHOD.md#review-rounds). The full
    builder-Sol loop runs only on a promoted piece (below). Both modes, every
    rank.
-2. **A lane tests only what it changed.** Its own tests, types, lint and the
-   secrets sweep, locally. The full suite runs once per piece, at merge: the
-   merge queue's run on the combined head, or, on a repository with no
-   queue, the pre-check of the head merged onto the latest `main`. No other
-   full run, locally or before the queue.
+2. **Checks follow the change**. A lane runs
+   its own tests, types, lint and the secrets sweep, locally. Before a merge
+   come the fast gate and the tests connected to the change, on the exact
+   combined version. The whole suite runs before every launch and once a
+   night, not at each merge. The rule, its widest list and its one exception:
+   [Checks follow the change](../METHOD.md#checks-follow-the-change).
 3. **Four or five working lanes at a time**, in all, not
    [10 per seat](../METHOD.md#seats-lanes-and-stops), and fewer while the
    build machine reads over its load line
@@ -49,10 +50,12 @@ risky pieces instead.
    ([orchestration/events.md](../../orchestration/events.md)), and no long
    hand-off records. The pull request's three description lines and
    `close-out` stay.
-6. **Deploys go out in daylight**, without the owner's go each time and with
-   no set slots. At night only when the owner is driving and asks for one
-   now. A beta site may publish at any hour if it never
-   carries database, sign-in, access or client-facing changes.
+6. **Nothing goes live before the whole suite has run on that exact version
+   and its result has been read.** Deploys then go out in daylight, without
+   the owner's go each time and with no set slots. At night only when the
+   owner is driving and asks for one now.
+   A beta site may publish at any hour if it never carries
+   database, sign-in, access or client-facing changes.
    A sign-in or money piece still waits for the owner's go. A client data
    separation piece deploys as in production: by the switch-on step its
    ticket names
@@ -75,26 +78,39 @@ hand off; directors and orchestrators hand off at 80 percent
 
 ## The autopilot
 
-Testing and merging in batches can run by script. The scripts are not part of
-this repository; this is what they do.
+A script tests and merges in batches, and a fresh agent is asked only about a
+new red. The script holds the rules and the agent judges. Neither builds,
+reviews or deploys. The script is not part of this repository; this is what
+the two do.
 
-1. **Plan.** Up to five ready pull requests per batch.
-2. **Test.** The quick checks first, then one full run of the combined tree.
-   A batch stops if no part of the run covers some test file, unless a
-   reviewed list excuses that file.
-3. **Sort the reds.** Each failing test runs again alone, then on `main`. One
-   that passes alone was load. One that also fails on `main` is `main`'s own
-   and is listed. A new one is pinned to its pull request, which drops out,
-   and the rest run once more. Red again, or no clear answer, holds the batch.
-4. **Merge.** After a yes to the merge plan, the script merges each pull
-   request, only if its head and the tree are the tested ones.
-5. **Go on.** It takes the next batch. A hold turns it off, so somebody can
-   look.
+1. **Plan.** The orchestrator names up to five ready pull requests: fast gate
+   and DCO green, no hold label. The script joins them on `main` and works out
+   the connected tests. If it can't, it runs the whole suite and writes the
+   reason.
+2. **Test.** The script runs that list on the joined version, inside the
+   machine's limits. What has already passed on exactly this version is not
+   run again.
+3. **Judge the reds.** A red that `main` shows too, case by case and word for
+   word, needs nobody. For any other red the script starts a fresh agent with
+   one page. It answers in one line, real, known or load, and ends. Known
+   means it fails on `main` too. Load means it passes alone. Either ruling
+   needs its proof in one line. A real red takes its pull request out, and
+   what is left is a new version with its own list.
+4. **Merge.** Once every listed check has ended and no red is left without a
+   ruling, the script merges by itself, and only the exact version it tested.
+   It refuses if a check is missing or still running, or if a head or `main`
+   has moved.
+5. **Record.** The script logs by name every test it did not run. After each
+   batch the owner gets four numbers: hours taken, fixes merged, wrong things
+   that got through, and tokens spent.
+
+The agent may stop a batch or take a pull request out. It can never skip a
+check or merge past the script.
 
 Someone starts it with one command and stops it with another; a stop lets the
-running batch finish. It builds, reviews and deploys nothing. Starting lanes,
-asking for reviews, turning test results into tickets and taking a bad merge
-back are still done by people (24 December 2026).
+running batch finish. Starting lanes, asking for reviews, turning test results
+into tickets and taking a bad merge back are still done by people
+(24 December 2026).
 
 ## Promotion inside Automatic
 
@@ -105,6 +121,10 @@ Automatic.
 | --- | --- |
 | Sign-in or money | [Hardened production](hardened-production.md): the full builder-Sol loop, the race attack, the director's read, and the owner's go before it deploys |
 | Client data separation (business to business, client to client, person to person) | [Production](production.md), not hardened: the full builder-Sol loop until Sol approves the exact head, and production's strict rules |
+
+The variant changes the review and the deploy, not when the whole suite runs.
+A promoted piece's tests follow item 2 with the widest list: everything that
+stands on the change, however far.
 
 The tag is set at ticketing, beside the ordinary or sensitive tag
 ([Before the build](../METHOD.md#before-the-build-plan-deep)); unsure means
