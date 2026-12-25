@@ -179,8 +179,9 @@ Merged code can still need a separate switch-on step.
    check of what changed, and Sol re-runs the proofs that change touches.
    That covers a product-line change, a resolved conflict, a merge of `main`
    whose conflicts are only test lists, counts or migration numbers, and an
-   empty commit. A carry is never a build proof. The full run on the exact
-   combined head still runs.
+   empty commit. A carry is never a build proof.
+   [The connected tests](#checks-follow-the-change) still run on the exact
+   combined head.
 7. **Capability review before the switch turns on.** Sol reads the whole
    capability (its landed pieces, changed dependencies and end-to-end proofs)
    for [the five classes](#what-review-always-covers), naming the scope read
@@ -208,7 +209,7 @@ message.
 | --- | --- | --- |
 | **Hardened production** | Code a defect in could reach the public: public, used by clients, more than one tenant, or moving money | This file, unchanged: [hardened-production.md](variants/hardened-production.md) |
 | **Production** | Private production code for the owner or their own team, on their own machines or private network, run on real data and kept | [production.md](variants/production.md) |
-| **Express** | A live app the owner wants moving faster, with light checks: one Sol round, and a piece touching sign-in, money or client data separation moves up by itself | [express.md](variants/express.md) |
+| **Automatic** | A live app the owner wants moving faster, with light checks: one Sol round, and a piece touching sign-in, money or client data separation moves up by itself | [automatic.md](variants/automatic.md) |
 | **Prototype** | Throwaway code on made-up or public sample data, nothing deployed or kept | [prototype.md](variants/prototype.md) |
 
 **Picking one.** At the start of a build, ask in order. The first yes wins.
@@ -221,15 +222,15 @@ message.
    Production.
 3. Otherwise, prototype.
 
-**Express is the default:** a build runs as Express unless the owner names
+**Automatic is the default:** a build runs as Automatic unless the owner names
 another variant, whatever the answer above. Inside it, a piece touching
 sign-in or money runs as hardened production and one touching client data
 separation as production
-([express.md](variants/express.md#promotion-inside-express)).
+([automatic.md](variants/automatic.md#promotion-inside-automatic)).
 
 Unsure between two means the stricter. The variant is the owner's call. The
 agent offers its pick with a one-line reason before the build, and the
-owner's answer is recorded. Nobody picked means Express. A
+owner's answer is recorded. Nobody picked means Automatic. A
 prototype never starts without the owner's yes.
 
 **The same in every variant**, the five checks the owner sees:
@@ -245,12 +246,42 @@ prototype never starts without the owner's yes.
 
 **Other names.** `slow` means hardened production in briefs and boot files.
 READY lines carry `variant=hardened`, `variant=production` or
-`variant=express`. A `speed=slow` means hardened. The `Speed: slow` line in
+`variant=automatic`; an older `variant=express` means the same. A
+`speed=slow` means hardened. The `Speed: slow` line in
 Sol's prompt is fixed text and names no variant, since Sol reviews the same
-way in every variant that has Sol; Express changes only how many rounds. A
+way in every variant that has Sol; Automatic changes only how many rounds. A
 brief that names `medium` or `fast` runs as hardened production and tells the
-owner in one line; neither ever means Express. A piece on `main` does not by
+owner in one line; neither ever means Automatic. A piece on `main` does not by
 itself allow client data in an unfinished capability.
+
+## Checks follow the change
+
+**Before a merge** run the fast gate and the tests connected to the change, on
+the exact combined version. Connected means three things: what the change
+touches, what imports it, and what stands on it, a test's set-up included. The
+whole suite is not run for a merge.
+
+**The whole suite runs** at two times:
+
+- before every launch, on the exact version that goes live. Nothing goes live
+  until that result has been read;
+- once a night, on `main`
+  ([what that run covers today](variants/automatic.md#not-there-yet)).
+
+**Sign-in, money and client data** follow the same rule with the widest list:
+everything that stands on the change, however far. Their security read stays.
+
+**The one exception.** The connections of some changes can't be worked out:
+test tools, the build, shared settings. Those get the whole suite before the
+merge, with the reason written down. A merge that asks for the whole suite
+without that reason is refused.
+
+**What was not run is logged by name** at every merge. No test is dropped,
+turned off or loosened by this rule.
+
+This rule replaces the full run per merge wherever another page still asks for
+one, [production](variants/production.md) and
+[hardened production](variants/hardened-production.md) included.
 
 ## Where the full tests run
 
@@ -261,12 +292,12 @@ itself allow client data in an unfinished capability.
   private repos only, in an ephemeral unprivileged container with no host
   mounts, fork workflows off, one job at a time.
 - **What.** A pull request runs the light checks: the fast checks and the
-  tests its change touches (unknown scope runs everything). Every required
-  check name still reports, so the queue accepts it. The merge queue runs the
-  full set on the exact combined head. A result from another head never
-  counts. Slow optional jobs run nightly, never on the merge path. No test,
-  suite or assertion is dropped to go faster. A CI change proves the same
-  named-suite count and test totals before and after.
+  tests its change touches. The merge runs
+  [the connected tests](#checks-follow-the-change) on the exact combined head.
+  Every required check name still reports, so the queue accepts it. A result
+  from another head never counts. Slow optional jobs run nightly, never on the
+  merge path. No test, suite or assertion is dropped to go faster. A CI change
+  proves the same named-suite count and test totals before and after.
 - **Locally,** a lane runs only touched files' tests, types, lint and the
   secrets sweep, without asking anyone first. A local full run goes through
   the machine-wide check queue. Shared database tests take an exclusive lease.
@@ -288,8 +319,8 @@ itself allow client data in an unfinished capability.
   times before adding machines or rules, since a few slow files are often
   most of it. Investigate a failure that shows only in parallel and fix its
   cause. Never skip the test.
-- **Queue hygiene.** A push to `main` skips the full set when the merge group
-  already tested the same tree, except the one run once the queue empties. A
+- **Queue hygiene.** A push to `main` runs nothing again when the merge group
+  already tested the same tree. The whole suite runs nightly on `main`. A new
   red there stops the line. Only a pull request next in line for review or
   the queue keeps its light-check run. Queue width = measured runner slots /
   jobs per group.
@@ -299,9 +330,9 @@ What each check guards, costs and catches: [CI-CHECKS.md](CI-CHECKS.md).
 ## The merge pipeline
 
 - **Pre-check first.** No pull request enters the queue without a green
-  pre-check on its exact head. The pre-check runs the queue's full check set
-  on our own machine, on the head merged onto latest `main`, and posts the
-  result as a commit status. No fallback. Entries already queued are
+  pre-check on its exact head. The pre-check runs the fast gate and
+  [the connected tests](#checks-follow-the-change) on our own machine, on the
+  head merged onto latest `main`, and posts the result as a commit status. No fallback. Entries already queued are
   pre-checked too. A red is dequeued before it reaches the front.
 - **Critical path alone, the rest in threes.** A piece on the deadline's
   critical path (the round's top tier) pre-checks alone, in parallel, as soon
@@ -414,9 +445,9 @@ and the skills point here.
 - **Every head, in every Sol variant.** In hardened production and
   production, Sol approves every head before it merges: product code, tests,
   styling, wording and docs alike, as both variant pages say and the loop
-  above requires. Express has one round, then Sol re-checks only the fixes
+  above requires. Automatic has one round, then Sol re-checks only the fixes
   (the fix check), and runs the full loop only on a promoted piece
-  ([express.md](variants/express.md#what-changes)). Its effort follows the pull request's risk rank
+  ([automatic.md](variants/automatic.md#what-changes)). Its effort follows the pull request's risk rank
   ([SOL-EFFORT.md](SOL-EFFORT.md#high-risk)), which goes by what the change
   does, not its file type. A prototype has no Sol
   ([prototype.md](variants/prototype.md)).
@@ -557,8 +588,8 @@ about an hour of the owner's time.
   Refuse paid extra usage. New work goes on the seat with the most room
   (`seat-gauge`, a skill that reads each seat's remaining usage).
 - **Fill to the cap.** Up to 10 working lanes per seat while work exists
-  (Express: four or five working lanes in all, sized to the build machine's
-  load, [express.md](variants/express.md#what-changes)). Count working lanes, never open panes. No variant caps open, ready or
+  (Automatic: four or five working lanes in all, sized to the build machine's
+  load, [automatic.md](variants/automatic.md#what-changes)). Count working lanes, never open panes. No variant caps open, ready or
   approved pull requests. Sol takes fixes and the oldest pieces first, and
   ready pieces wait in that order while Sol runs at its account or machine
   limit. The caps that stay are capacity: seats, machines, Sol's account and

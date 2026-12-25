@@ -176,6 +176,20 @@ changes:
   orchestrators hand off at 80 percent, just before automatic compaction
   ([Seats, lanes and stops](METHOD.md#seats-lanes-and-stops)).
 
+## Express is called Automatic
+
+The variant is now [Automatic](variants/automatic.md), and its page says how
+batches are tested and merged by script. Older entries keep the old name, and
+`variant=express` still means this variant.
+
+## Checks follow the change
+
+The Automatic page asked for one full run per merge, and the script was built
+to the page. One batch took about 8 hours and merged 3 pull requests. The page
+was wrong: checks belong to the change. Now
+[the connected tests](METHOD.md#checks-follow-the-change) run before a merge,
+and the whole suite before a launch and nightly.
+
 ## Dropped, and why
 
 Every rule Code Factory dropped, replaced or reversed, so a returning rule can
@@ -246,3 +260,4 @@ be checked against it. A rule on this list comes back only through
 | 60 | Orchestrator check-ins to the owner (cost, fill, holds, dispatch lines, section reports) | The owner gets only [What reaches the owner](METHOD.md#what-reaches-the-owner); the rest goes to the state note, which the director reads on each check | METHOD |
 | 61 | Context hand-off at 45 / 50 / 70 percent, every role | Lanes and single agents compact and keep a notes file; directors and orchestrators hand off at 80 percent | [above](#express-and-lanes-compact) |
 | 62 | Hardened production as the variant when nobody picks one | Express is the default; sign-in and money pieces still run as hardened production, client data separation as production | [METHOD.md](METHOD.md#build-variants) |
+| 63 | One full run of the suite per merge (Automatic) | Connected tests before a merge; the whole suite before a launch and nightly | [METHOD.md](METHOD.md#checks-follow-the-change) |
