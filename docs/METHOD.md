@@ -602,7 +602,8 @@ about an hour of the owner's time.
   (Automatic: four or five working lanes in all, sized to the build machine's
   load, [automatic.md](variants/automatic.md#what-changes)). Count working lanes, never open panes.
   Automatic builds five pieces at a time, and begins the next five only when
-  those five are in `main`. No other variant caps open, ready or approved pull
+  those five are in `main`; the [groups of about 20](#the-merge-pipeline) are
+  for pieces already waiting. No other variant caps open, ready or approved pull
   requests. Sol takes fixes and the oldest pieces first, and
   ready pieces wait in that order while Sol runs at its account or machine
   limit. The caps that stay are capacity: seats, machines, Sol's account and
