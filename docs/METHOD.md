@@ -335,14 +335,24 @@ What each check guards, costs and catches: [CI-CHECKS.md](CI-CHECKS.md).
   [the connected tests](#checks-follow-the-change) on our own machine, on the
   head merged onto latest `main`, and posts the result as a commit status. No fallback. Entries already queued are
   pre-checked too. A red is dequeued before it reaches the front.
-- **Critical path alone, the rest in threes.** A piece on the deadline's
-  critical path (the round's top tier) pre-checks alone, in parallel, as soon
-  as it is ready, on hosted runners when the repo is public (free minutes) or
-  in a free machine slot. Other pieces pre-check in groups of at most 3, from
-  the queue's next-to-build entries backwards. A red group splits over its
-  suspects. Every green enqueues within 5 minutes. Every red gets a fix lane
-  within 15. Larger groups stall the line, since one red member holds all the
-  others.
+- **Critical path alone, the rest in groups of about 20.** A piece on the
+  deadline's critical path (the round's top tier) goes alone as soon as it is
+  ready.
+  - **Quick checks first,** on every piece and on the joined tree: it joins
+    cleanly, every commit is signed, one common ancestor with `main`, DCO,
+    migration order, types, lint, structure and the fixed lists. A piece that
+    fails one leaves at once.
+  - **Pieces with a migration go in a group of their own,** behind those
+    without.
+  - **No group is held by one piece.** A red belongs to the piece whose list
+    holds that test. If that isn't clear in 20 minutes, halve the suspects on
+    that one test. The piece leaves with whatever stands on it and comes back in
+    a later group; what is left is a new group with its own list.
+  - **Why:** the more pieces share a run, the less each one costs. From about 20
+    on the joined lists are nearly the whole suite, so a run hardly grows with
+    another piece. The price is a second run when a piece leaves. The groups of
+    3 this replaces come from a time when one red held all the others and nothing
+    let it leave.
 - **Big runs by machine.** A big run is a pre-check group, a full suite, or a
   Postgres or Docker run.
   - **The check machine** (18 cores) runs up to 4 at once while it reads
