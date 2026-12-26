@@ -348,9 +348,11 @@ What each check guards, costs and catches: [CI-CHECKS.md](CI-CHECKS.md).
     holds that test. If that isn't clear in 20 minutes, halve the suspects on
     that one test. The piece leaves with whatever stands on it and comes back in
     a later group; what is left is a new group with its own list.
-  - **Why:** a run costs nearly the same for a few pieces as for many. The
-    groups of 3 this replaces come from a time when one red held all the others
-    and nothing let it leave.
+  - **Why:** the more pieces share a run, the less each one costs. From about 20
+    on the joined lists are nearly the whole suite, so a run hardly grows with
+    another piece. The price is a second run when a piece leaves. The groups of
+    3 this replaces come from a time when one red held all the others and nothing
+    let it leave.
 - **Big runs by machine.** A big run is a pre-check group, a full suite, or a
   Postgres or Docker run.
   - **The check machine** (18 cores) runs up to 4 at once while it reads
