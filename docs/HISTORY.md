@@ -261,3 +261,4 @@ be checked against it. A rule on this list comes back only through
 | 61 | Context hand-off at 45 / 50 / 70 percent, every role | Lanes and single agents compact and keep a notes file; directors and orchestrators hand off at 80 percent | [above](#express-and-lanes-compact) |
 | 62 | Hardened production as the variant when nobody picks one | Express is the default; sign-in and money pieces still run as hardened production, client data separation as production | [METHOD.md](METHOD.md#build-variants) |
 | 63 | One full run of the suite per merge (Automatic) | Connected tests before a merge; the whole suite before a launch and nightly | [METHOD.md](METHOD.md#checks-follow-the-change) |
+| 64 | Pre-check groups of at most 3 | Groups of about 20, quick checks first; the piece at fault leaves, the rest goes on | [METHOD.md](METHOD.md#the-merge-pipeline) |

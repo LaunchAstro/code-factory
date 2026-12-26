@@ -87,8 +87,9 @@ builds, reviews or deploys. The script is not part of this repository; this is
 what it does as of 26 December 2026.
 
 1. **Plan.** The orchestrator names the ready pull requests, each at its exact
-   head: five at most, unless the owner allows a bigger batch. The script joins
-   them on `main`. It refuses one that is held, moved, unsigned or in conflict,
+   head, in a group of [about 20](../METHOD.md#the-merge-pipeline). The script's
+   own limit is still five; a bigger group runs with that one number raised. The
+   script joins them on `main`. It refuses one that is held, moved, unsigned or in conflict,
    and a database migration whose number is out of order.
 2. **List.** The script works out the connected tests on the joined version. An
    ordinary change is followed two steps from what it touches; a sign-in, money
