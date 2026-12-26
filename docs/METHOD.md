@@ -600,8 +600,11 @@ about an hour of the owner's time.
   (`seat-gauge`, a skill that reads each seat's remaining usage).
 - **Fill to the cap.** Up to 10 working lanes per seat while work exists
   (Automatic: four or five working lanes in all, sized to the build machine's
-  load, [automatic.md](variants/automatic.md#what-changes)). Count working lanes, never open panes. No variant caps open, ready or
-  approved pull requests. Sol takes fixes and the oldest pieces first, and
+  load, [automatic.md](variants/automatic.md#what-changes)). Count working lanes, never open panes.
+  Automatic builds five pieces at a time, and begins the next five only when
+  those five are in `main`; the [groups of about 20](#the-merge-pipeline) are
+  for pieces already waiting. No other variant caps open, ready or approved pull
+  requests. Sol takes fixes and the oldest pieces first, and
   ready pieces wait in that order while Sol runs at its account or machine
   limit. The caps that stay are capacity: seats, machines, Sol's account and
   machine, runner slots and queue width. `watch.mjs arrival-cap` only
